@@ -1,0 +1,285 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
+  --font-signature: var(--font-great-vibes);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+  Kishore Kanitkan — Portfolio Design System
+  Light theme only: warm off-white canvas, ink typography, violet accent.
+*/
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #faf9f7;
+  --foreground: #1b1917;
+  --card: #ffffff;
+  --card-foreground: #1b1917;
+  --popover: #ffffff;
+  --popover-foreground: #1b1917;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eee9;
+  --secondary-foreground: #292524;
+  --muted: #f4f2ee;
+  --muted-foreground: #6e6862;
+  --accent: #f2edfc;
+  --accent-foreground: #5b21b6;
+  --destructive: #dc2626;
+  --border: #e8e4dd;
+  --input: #e3dfd8;
+  --ring: #8b5cf6;
+  --chart-1: #7c3aed;
+  --chart-2: #a78bfa;
+  --chart-3: #d6bcfa;
+  --chart-4: #44403c;
+  --chart-5: #78716c;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b1917;
+  --sidebar-primary: #7c3aed;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2edfc;
+  --sidebar-accent-foreground: #5b21b6;
+  --sidebar-border: #e8e4dd;
+  --sidebar-ring: #8b5cf6;
+}
+
+.dark {
+  --background: #faf9f7;
+  --foreground: #1b1917;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: #ddd0fb;
+    color: #2e1065;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  /* Slim, tasteful scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #faf9f7;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #ddd8d0;
+    border-radius: 8px;
+    border: 2px solid #faf9f7;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #c9c2b8;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Custom utilities (plain, unlayered CSS — always emitted)            */
+/* ------------------------------------------------------------------ */
+
+.font-display {
+  font-family: var(--font-space-grotesk), "Inter", sans-serif;
+}
+.font-signature {
+  font-family: var(--font-great-vibes), "Segoe Script", cursive;
+}
+.text-balance {
+  text-wrap: balance;
+}
+/* Editorial dotted paper texture */
+.bg-dot-grid {
+  background-image: radial-gradient(#e3ded6 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+/* Signature stroke-drawing animation (SVG text outline reveal) */
+.signature-stroke {
+  fill: transparent;
+  stroke: #7c3aed;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation:
+    kk-sign-draw 1.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards,
+    kk-sign-fill 0.7s ease 2s forwards;
+}
+.signature-flourish {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: kk-sign-flourish 0.7s cubic-bezier(0.65, 0, 0.35, 1) 2.05s forwards;
+}
+.signature-pen {
+  opacity: 0;
+  animation:
+    kk-sign-pen 1.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards,
+    kk-sign-pen-fade 0.4s ease 2.05s forwards;
+}
+/* Slow infinite marquee */
+.marquee-track {
+  animation: kk-marquee 36s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+.animate-orbit-slow {
+  animation: kk-spin 46s linear infinite;
+}
+.animate-orbit-reverse {
+  animation: kk-spin-rev 34s linear infinite;
+}
+.animate-float-soft {
+  animation: kk-float 5.5s ease-in-out infinite;
+}
+.animate-pulse-ring {
+  animation: kk-pulse-ring 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes kk-sign-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes kk-sign-fill {
+  to {
+    fill: #1b1917;
+  }
+}
+@keyframes kk-sign-flourish {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes kk-sign-pen {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(var(--pen-distance, 460px));
+  }
+}
+@keyframes kk-sign-pen-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes kk-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes kk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes kk-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes kk-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes kk-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-stroke,
+  .signature-flourish,
+  .signature-pen,
+  .marquee-track,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-float-soft,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
+  .signature-stroke {
+    fill: #1b1917;
+    stroke: transparent;
+    stroke-dashoffset: 0;
+  }
+  .signature-flourish {
+    stroke-dashoffset: 0;
+  }
+}
