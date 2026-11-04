@@ -1,163 +1,302 @@
 "use client";
 
 /**
- * SignatureLoader — the site's signature first impression.
+ * SignatureLoader — a luxury, pen-written signature intro.
  *
- * - Draws "Kishore Kanitkan" with an SVG stroke animation, like signing with a pen
- * - Shows a moving pen dot, a hand-drawn flourish, then the subtitle
- * - Runs once per browser session (sessionStorage)
- * - Skipped entirely for prefers-reduced-motion users
- * - Waits for the handwriting font (with a safety timeout) before drawing
+ * "Kishore Kanitkan" is hand-written as a custom SVG signature
+ * (generated pen geometry — NOT a cursive font):
+ *
+ *   1. The pen writes "Kishore", dots the i, writes "Kanitkan",
+ *      dots the i, crosses the t — then pulls an underline flourish.
+ *   2. A subtle ink "settle" deepens the violet as the ink dries.
+ *   3. A hairline progress indicator runs beneath while drawing.
+ *   4. "Welcome to my portfolio." fades in, and the screen lifts away
+ *      in a soft cinematic blur to reveal the homepage.
+ *
+ * Behaviour:
+ *   - Plays once per browser session (sessionStorage).
+ *   - prefers-reduced-motion: static signature, brief fade, no pen motion.
+ *   - Failsafe timer guarantees the homepage always reveals.
+ *   - Theme tokens reused from the existing light design system.
  */
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { profile } from "@/data/profile";
+import {
+  SIGNATURE_STROKES,
+  SIGNATURE_VIEWBOX,
+  type SignatureStroke,
+  type SignatureStrokeKind,
+} from "@/data/signature-paths";
 
 const SESSION_KEY = "kk-intro-shown";
-/** Total time before the overlay starts leaving (ms) */
-const HOLD_MS = 3100;
-/** Overlay leave transition (ms) */
-const EXIT_MS = 600;
+const EXIT_MS = 700;
 
-type Phase = "preparing" | "playing" | "leaving" | "done";
+/* Ink palette — reused straight from the existing light theme */
+const INK_WET = "#7c3aed"; // --primary (fresh ink)
+const INK_DRY = "#5b21b6"; // --accent-foreground (dried ink)
+const PEN_COLOR = "#6d28d9";
+
+const PEN_EASE = [0.65, 0, 0.35, 1] as const;
+
+/* ------------------------------ pen timeline ------------------------------ */
+
+interface StrokeTiming {
+  stroke: SignatureStroke;
+  delay: number;
+  duration: number;
+}
+
+interface Timeline {
+  strokes: StrokeTiming[];
+  drawEnd: number;
+  settleAt: number;
+  welcomeAt: number;
+  exitAt: number;
+}
+
+/** Seconds a stroke of each kind takes, and the pen pause after it. */
+const STROKE_SECONDS: Record<SignatureStrokeKind, number> = {
+  word: 0.85,
+  dot: 0.12,
+  cross: 0.16,
+  flourish: 0.55,
+};
+const PAUSE_AFTER: Record<SignatureStrokeKind, number> = {
+  word: 0.06,
+  dot: 0.16,
+  cross: 0.1,
+  flourish: 0,
+};
+
+function buildTimeline(startDelay: number): Timeline {
+  let t = startDelay;
+  const strokes = SIGNATURE_STROKES.map((stroke) => {
+    const duration = STROKE_SECONDS[stroke.kind];
+    const timing: StrokeTiming = { stroke, delay: t, duration };
+    t += duration + PAUSE_AFTER[stroke.kind];
+    return timing;
+  });
+  const drawEnd = t - PAUSE_AFTER.flourish;
+  const settleAt = drawEnd + 0.12;
+  const welcomeAt = settleAt + 0.34;
+  const exitAt = welcomeAt + 1.0;
+  return { strokes, drawEnd, settleAt, welcomeAt, exitAt };
+}
+
+/* -------------------------------- component ------------------------------- */
+
+type Phase = "playing" | "leaving" | "done";
+
+const emptySubscribe = () => () => {};
+
+/** True once the component has hydrated on the client. */
+function useMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
+/*
+ * Read the "already seen" flag exactly once per page load, into stable state.
+ * (It must NOT be a live external store — the loader itself marks the session
+ * as seen right after mounting, which would otherwise invalidate the snapshot
+ * and unmount the overlay instantly.)
+ */
+let sessionSeenCache: boolean | null = null;
+function readSessionSeen(): boolean {
+  if (sessionSeenCache === null) {
+    try {
+      sessionSeenCache = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch {
+      sessionSeenCache = false;
+    }
+  }
+  return sessionSeenCache;
+}
+
+function useIntroAlreadyShown(): boolean {
+  const [seen] = useState(
+    () => typeof window !== "undefined" && readSessionSeen()
+  );
+  return seen;
+}
 
 export function SignatureLoader() {
-  const [phase, setPhase] = useState<Phase>("preparing");
+  const mounted = useMounted();
+  const alreadyShown = useIntroAlreadyShown();
+  const [phase, setPhase] = useState<Phase>("playing");
+  const reduce = useReducedMotion();
+
+  const timeline = useMemo(() => buildTimeline(reduce ? 0.1 : 0.35), [reduce]);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!mounted || alreadyShown) return;
+
     const timers: number[] = [];
-    const rafIds: number[] = [];
-
-    const start = () => {
-      if (cancelled) return;
-      setPhase("playing");
+    try {
       sessionStorage.setItem(SESSION_KEY, "1");
-      timers.push(window.setTimeout(() => setPhase("leaving"), HOLD_MS));
-      timers.push(window.setTimeout(() => setPhase("done"), HOLD_MS + EXIT_MS));
-    };
+    } catch {
+      /* private mode — intro simply replays next visit */
+    }
 
-    // Decide after one tick so the overlay (and its fonts) are in the document
-    timers.push(
-      window.setTimeout(() => {
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const alreadyShown = sessionStorage.getItem(SESSION_KEY) === "1";
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timers.push(window.setTimeout(() => setPhase("leaving"), 1900));
+      timers.push(window.setTimeout(() => setPhase("done"), 2400));
+    } else {
+      timers.push(window.setTimeout(() => setPhase("leaving"), timeline.exitAt * 1000));
+      timers.push(
+        window.setTimeout(() => setPhase("done"), timeline.exitAt * 1000 + EXIT_MS)
+      );
+    }
+    // Failsafe — the homepage must always reveal, even if something breaks.
+    timers.push(window.setTimeout(() => setPhase("done"), 9500));
 
-        if (reduced || alreadyShown) {
-          sessionStorage.setItem(SESSION_KEY, "1");
-          setPhase("done");
-          return;
-        }
-
-        // Wait for the handwriting font so the SVG strokes real glyphs,
-        // but never block longer than the safety timeout.
-        const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-        if (fonts) {
-          Promise.race([
-            fonts.ready
-              .then(() => fonts.load('72px "Great Vibes"'))
-              .catch(() => undefined),
-            new Promise((resolve) => timers.push(window.setTimeout(resolve, 1100))),
-          ]).then(() => {
-            if (cancelled) return;
-            rafIds.push(
-              requestAnimationFrame(() => rafIds.push(requestAnimationFrame(start)))
-            );
-          });
-        } else {
-          timers.push(window.setTimeout(start, 350));
-        }
-      }, 0)
-    );
-
-    return () => {
-      cancelled = true;
-      timers.forEach((t) => window.clearTimeout(t));
-      rafIds.forEach((r) => cancelAnimationFrame(r));
-    };
-  }, []);
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [mounted, alreadyShown, timeline]);
 
   // Lock scrolling while the intro is on screen
   useEffect(() => {
-    const active = phase === "preparing" || phase === "playing" || phase === "leaving";
-    document.body.style.overflow = active ? "hidden" : "";
+    if (!mounted || alreadyShown || phase === "done") return;
+    document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [phase]);
+  }, [mounted, alreadyShown, phase]);
 
-  if (phase === "done") return null;
+  if (!mounted || alreadyShown || phase === "done") return null;
 
   return (
     <AnimatePresence>
-      {(phase === "preparing" || phase === "playing" || phase === "leaving") && (
+      {phase !== "done" && (
         <motion.div
           key="signature-loader"
           role="status"
           aria-label="Loading portfolio"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -40, scale: 1.02 }}
+          exit={{ opacity: 0, scale: 1.035, filter: "blur(10px)" }}
           transition={{ duration: EXIT_MS / 1000, ease: [0.65, 0, 0.35, 1] }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#faf9f7] px-6"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background px-6"
         >
-          {/* Soft ambient glow */}
+          {/* Faint paper warmth behind the signature */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-300/20 blur-[110px]"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[380px] w-[520px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-[48px] bg-violet-200/10 blur-[90px]"
           />
 
-          <div className="relative w-full max-w-2xl">
-            <svg
-              viewBox="0 0 640 190"
-              className="w-full"
-              role="img"
-              aria-label={`Signature of ${profile.fullName}`}
-            >
-              <text
-                x="320"
-                y="104"
-                textAnchor="middle"
-                textLength="540"
-                lengthAdjust="spacingAndGlyphs"
-                fontSize="72"
-                className={`font-signature ${
-                  phase === "playing" ? "signature-stroke" : "opacity-0"
-                }`}
-              >
-                {profile.shortName}
-              </text>
-              {/* Hand-drawn flourish under the name */}
-              <path
-                d="M 175 138 C 260 156, 400 122, 475 134"
-                fill="none"
-                stroke="#8b5cf6"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                className={phase === "playing" ? "signature-flourish" : "opacity-0"}
-              />
-              {/* The pen */}
-              <circle
-                r="4.5"
-                cx="50"
-                cy="76"
-                fill="#7c3aed"
-                className={phase === "playing" ? "signature-pen" : "opacity-0"}
-                style={{ "--pen-distance": "540px" } as React.CSSProperties}
-              />
-            </svg>
+          {/* ---------------- the signature ---------------- */}
+          <svg
+            viewBox={SIGNATURE_VIEWBOX}
+            className="w-full max-w-[560px]"
+            role="img"
+            aria-label={`Handwritten signature of ${profile.fullName}`}
+          >
+            {timeline.strokes.map(({ stroke, delay, duration }, index) =>
+              reduce ? (
+                <path
+                  key={index}
+                  d={stroke.d}
+                  fill="none"
+                  stroke={INK_DRY}
+                  strokeWidth={stroke.width}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : (
+                <motion.path
+                  key={index}
+                  d={stroke.d}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0, opacity: 0, stroke: INK_WET }}
+                  animate={{
+                    pathLength: 1,
+                    opacity: 1,
+                    stroke: [INK_WET, INK_WET, INK_DRY],
+                    strokeWidth: [
+                      stroke.width,
+                      stroke.width,
+                      stroke.width * 1.12,
+                      stroke.width * 0.96,
+                    ],
+                  }}
+                  transition={{
+                    pathLength: { delay, duration, ease: PEN_EASE },
+                    opacity: { delay, duration: 0.02 },
+                    stroke: { delay: timeline.settleAt, duration: 0.55, ease: "easeInOut" },
+                    strokeWidth: {
+                      delay: timeline.settleAt,
+                      duration: 0.55,
+                      times: [0, 0.45, 0.75, 1],
+                      ease: "easeInOut",
+                    },
+                  }}
+                />
+              )
+            )}
 
-            <div
-              className={`mt-2 text-center transition-opacity duration-700 ${
-                phase === "playing" || phase === "leaving" ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ transitionDelay: "2.35s" }}
+            {/* The pen nib — glides along each stroke (progressively enhanced) */}
+            {!reduce &&
+              timeline.strokes.map(({ stroke, delay, duration }, index) => (
+                <motion.circle
+                  key={`pen-${index}`}
+                  className="kk-pen"
+                  r={2.7}
+                  fill={PEN_COLOR}
+                  style={{ offsetPath: `path("${stroke.d}")` }}
+                  initial={{ offsetDistance: "0%", opacity: 0 }}
+                  animate={{ offsetDistance: "100%", opacity: [0, 1, 1, 0] }}
+                  transition={{
+                    offsetDistance: { delay, duration, ease: "linear" },
+                    opacity: { delay, duration, times: [0, 0.05, 0.92, 1] },
+                  }}
+                />
+              ))}
+          </svg>
+
+          {/* ---------- progress hairline → welcome message ---------- */}
+          <div className="relative mt-7 h-12 w-full">
+            {!reduce && (
+              <motion.div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center"
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 0 }}
+                transition={{ delay: timeline.settleAt, duration: 0.35 }}
+              >
+                <div className="relative h-px w-40 bg-border">
+                  <motion.div
+                    className="absolute inset-y-0 left-0 w-full origin-left bg-primary/70"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      delay: timeline.strokes[0].delay,
+                      duration: timeline.drawEnd - timeline.strokes[0].delay,
+                      ease: "easeInOut",
+                    }}
+                  />
+                </div>
+              </motion.div>
+            )}
+            <motion.div
+              className="absolute inset-0 flex flex-col items-center justify-center text-center"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: reduce ? 0.5 : timeline.welcomeAt,
+                duration: 0.7,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             >
-              <span className="mb-3 block h-px w-16 mx-auto bg-border" aria-hidden="true" />
-              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.42em] text-muted-foreground">
-                {profile.role}
+              <span className="h-px w-10 bg-primary/50" aria-hidden="true" />
+              <p className="mt-3.5 text-[0.68rem] font-semibold uppercase leading-relaxed tracking-[0.4em] text-muted-foreground">
+                Welcome to my portfolio.
               </p>
-            </div>
+            </motion.div>
           </div>
         </motion.div>
       )}
