@@ -1,31 +1,32 @@
 "use client";
 
 /**
- * SignatureLoader — a cinematic, pen-written signature preloader.
+ * SignatureLoader — a cinematic, handwriting-style name intro.
  *
- * "Kishore Kanitkan" is hand-written as a custom SVG signature
- * (generated pen geometry — NOT a cursive font):
+ * "Kishore Kanitkan" is rendered in the portfolio's own cursive
+ * handwriting font (Great Vibes, `font-signature`) and written out
+ * left-to-right as if by hand:
  *
- *   1. The pen writes "Kishore", dots the i, writes "Kanitkan",
- *      dots the i, crosses the t — progressively, left to right.
- *   2. A 00%–100% percentage counter runs underneath, with a thin
- *      progress line below it — both driven by the same MotionValue
- *      and synchronized to the signing (they hit 100% exactly when
- *      the last letter stroke completes).
- *   3. The signature then closes with an elegant finishing stroke —
- *      the underline flourish — drawn after 100%.
- *   4. A subtle ink "settle" deepens the violet as the ink dries,
- *      then "Welcome to my portfolio." fades in.
- *   5. After a brief hold, the overlay lifts away in a refined
- *      fade + slide + soft blur to reveal the homepage.
+ *   1. A clip-path reveal sweeps the name across the page while a
+ *      pen nib glides along the baseline — both driven by one
+ *      MotionValue, so they never drift apart.
+ *   2. A 00%–100% percentage counter and a thin progress line run
+ *      off that same MotionValue — perfectly synchronized with the
+ *      pen, hitting 100% exactly as the last letter lands.
+ *   3. A small flourish underline is then drawn beneath the name as
+ *      the elegant finishing stroke.
+ *   4. The ink "settles" (deepens slightly), "Welcome to my
+ *      portfolio." fades in, and the overlay lifts away in a
+ *      refined fade + slide + soft blur to reveal the homepage.
  *
  * Behaviour:
  *   - Plays once per browser session (sessionStorage).
- *   - prefers-reduced-motion: static signature, static 100%,
- *     brief fade — no pen motion, no counter animation.
+ *   - Starts only after the cursive font is ready (no fallback flash).
+ *   - prefers-reduced-motion: static name, static 100%, brief fade —
+ *     no pen motion, no counter animation.
  *   - Failsafe timer guarantees the homepage always reveals.
  *   - Theme tokens reused from the existing light design system.
- *   - Counter updates through a MotionValue → zero React re-renders.
+ *   - All motion runs through MotionValues → zero re-renders per frame.
  */
 
 import {
@@ -38,12 +39,6 @@ import {
 } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { profile } from "@/data/profile";
-import {
-  SIGNATURE_STROKES,
-  SIGNATURE_VIEWBOX,
-  type SignatureStroke,
-  type SignatureStrokeKind,
-} from "@/data/signature-paths";
 
 const SESSION_KEY = "kk-intro-shown";
 const EXIT_MS = 700;
@@ -55,62 +50,30 @@ const PEN_COLOR = "#6d28d9";
 
 const PEN_EASE = [0.65, 0, 0.35, 1] as const;
 
-/* ------------------------------ pen timeline ------------------------------ */
+/** The graceful finishing stroke drawn beneath the completed name. */
+const FLOURISH_D =
+  "M 6 26 C 78 34, 196 34, 250 23 C 272 18.5, 294 12, 314 6";
 
-interface StrokeTiming {
-  stroke: SignatureStroke;
-  delay: number;
-  duration: number;
-}
+/* ------------------------------ ink timeline ------------------------------ */
 
 interface Timeline {
-  strokes: StrokeTiming[];
-  /** Name complete — the counter/line hit 100% exactly here. */
-  inkEnd: number;
-  /** Every stroke finished, flourish included. */
-  drawEnd: number;
-  /** Ink "dries" (colour deepens). */
+  writeStart: number;
+  writeDur: number;
+  flourishAt: number;
   settleAt: number;
-  /** "Welcome to my portfolio." fades in. */
   welcomeAt: number;
-  /** Overlay begins its exit. */
   exitAt: number;
 }
 
-/** Seconds a stroke of each kind takes, and the pen pause after it. */
-const STROKE_SECONDS: Record<SignatureStrokeKind, number> = {
-  word: 0.85,
-  dot: 0.12,
-  cross: 0.16,
-  flourish: 0.55,
-};
-const PAUSE_AFTER: Record<SignatureStrokeKind, number> = {
-  word: 0.06,
-  dot: 0.16,
-  cross: 0.1,
-  flourish: 0,
-};
-
 function buildTimeline(startDelay: number): Timeline {
-  let t = startDelay;
-  const strokes = SIGNATURE_STROKES.map((stroke) => {
-    const duration = STROKE_SECONDS[stroke.kind];
-    const timing: StrokeTiming = { stroke, delay: t, duration };
-    t += duration + PAUSE_AFTER[stroke.kind];
-    return timing;
-  });
-
-  /* The name finishes with the t-cross; the flourish is the
-     finishing stroke drawn after the counter reaches 100%. */
-  const letterStrokes = strokes.filter((s) => s.stroke.kind !== "flourish");
-  const lastLetter = letterStrokes[letterStrokes.length - 1];
-  const inkEnd = lastLetter.delay + lastLetter.duration;
-
-  const drawEnd = t - PAUSE_AFTER.flourish;
-  const settleAt = drawEnd + 0.12;
+  const writeStart = startDelay;
+  const writeDur = 2.2; // the pen writing the full name
+  const writeEnd = writeStart + writeDur;
+  const flourishAt = writeEnd + 0.1; // finishing stroke after 100%
+  const settleAt = flourishAt + 0.5 + 0.12; // ink dries
   const welcomeAt = settleAt + 0.34;
-  const exitAt = welcomeAt + 1.0;
-  return { strokes, inkEnd, drawEnd, settleAt, welcomeAt, exitAt };
+  const exitAt = welcomeAt + 1.0; // hold the signed name briefly
+  return { writeStart, writeDur, flourishAt, settleAt, welcomeAt, exitAt };
 }
 
 /* -------------------------------- component ------------------------------- */
@@ -153,44 +116,75 @@ function useIntroAlreadyShown(): boolean {
   return seen;
 }
 
+/** Resolves once the cursive font is actually usable (capped, never hangs). */
+function useSignatureFontReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const finish = () => {
+      if (!cancelled) setReady(true);
+    };
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(finish).catch(finish);
+      const cap = window.setTimeout(finish, 1200);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(cap);
+      };
+    }
+    finish();
+  }, []);
+  return ready;
+}
+
 export function SignatureLoader() {
   const mounted = useMounted();
   const alreadyShown = useIntroAlreadyShown();
+  const fontReady = useSignatureFontReady();
   const [phase, setPhase] = useState<Phase>("playing");
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion() ?? false;
 
-  const timeline = useMemo(() => buildTimeline(reduce ? 0.1 : 0.35), [reduce]);
+  /* The timeline starts only once the cursive font is ready. */
+  const timeline = useMemo(
+    () => (fontReady ? buildTimeline(reduce ? 0.1 : 0.35) : null),
+    [fontReady, reduce]
+  );
 
   /*
-   * 0–100 signing progress, shared by the percentage counter and the
-   * thin line beneath it. MotionValues mutate outside React, so the
-   * counter ticks without a single re-render.
+   * One MotionValue drives everything: the clip reveal, the pen nib,
+   * the 00–100% counter and the progress line — so they are all in
+   * lockstep by construction. MotionValues mutate outside React,
+   * meaning zero re-renders while the name is being written.
    */
-  const progress = useMotionValue(0);
-  const counterText = useTransform(
-    progress,
-    (v) => `${String(Math.round(v)).padStart(2, "0")}%`
+  const write = useMotionValue(0);
+  const clipPath = useTransform(
+    write,
+    (v) => `inset(-20% ${(1 - v) * 100}% -20% 0)`
   );
-  const lineScale = useTransform(progress, [0, 100], [0, 1]);
+  const penLeft = useTransform(write, (v) => `${v * 100}%`);
+  const counterText = useTransform(
+    write,
+    (v) => `${String(Math.round(v * 100)).padStart(2, "0")}%`
+  );
 
-  /* Reduced motion → the counter rests at 100%, line already full. */
+  /* Reduced motion → the name rests fully written at 100%. */
   useEffect(() => {
-    if (reduce) progress.set(100);
-  }, [reduce, progress]);
+    if (reduce) write.set(1);
+  }, [reduce, write]);
 
-  /* Drive the counter in lockstep with the letter strokes. */
+  /* Drive the pen in lockstep with the counter. */
   useEffect(() => {
-    if (!mounted || alreadyShown || reduce) return;
-    const controls = animate(progress, 100, {
-      delay: timeline.strokes[0].delay,
-      duration: Math.max(timeline.inkEnd - timeline.strokes[0].delay, 0.1),
+    if (!timeline || alreadyShown || reduce) return;
+    const controls = animate(write, 1, {
+      delay: timeline.writeStart,
+      duration: timeline.writeDur,
       ease: "easeInOut",
     });
     return () => controls.stop();
-  }, [mounted, alreadyShown, reduce, progress, timeline]);
+  }, [timeline, alreadyShown, reduce, write]);
 
   useEffect(() => {
-    if (!mounted || alreadyShown) return;
+    if (!mounted || alreadyShown || !timeline) return;
 
     const timers: number[] = [];
     try {
@@ -237,85 +231,87 @@ export function SignatureLoader() {
           transition={{ duration: EXIT_MS / 1000, ease: [0.65, 0, 0.35, 1] }}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background px-6"
         >
-          {/* Faint paper warmth behind the signature */}
+          {/* Faint paper warmth behind the name */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-1/2 h-[380px] w-[520px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-[48px] bg-violet-200/10 blur-[90px]"
           />
 
-          {/* ---------------- the signature ---------------- */}
-          <svg
-            viewBox={SIGNATURE_VIEWBOX}
-            className="w-full max-w-[560px]"
-            role="img"
-            aria-label={`Handwritten signature of ${profile.fullName}`}
-          >
-            {timeline.strokes.map(({ stroke, delay, duration }, index) =>
-              reduce ? (
-                <path
-                  key={index}
-                  d={stroke.d}
-                  fill="none"
-                  stroke={INK_DRY}
-                  strokeWidth={stroke.width}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              ) : (
-                <motion.path
-                  key={index}
-                  d={stroke.d}
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ pathLength: 0, opacity: 0, stroke: INK_WET }}
-                  animate={{
-                    pathLength: 1,
-                    opacity: 1,
-                    stroke: [INK_WET, INK_WET, INK_DRY],
-                    strokeWidth: [
-                      stroke.width,
-                      stroke.width,
-                      stroke.width * 1.12,
-                      stroke.width * 0.96,
-                    ],
-                  }}
-                  transition={{
-                    pathLength: { delay, duration, ease: PEN_EASE },
-                    opacity: { delay, duration: 0.02 },
-                    stroke: { delay: timeline.settleAt, duration: 0.55, ease: "easeInOut" },
-                    strokeWidth: {
-                      delay: timeline.settleAt,
-                      duration: 0.55,
-                      times: [0, 0.45, 0.75, 1],
-                      ease: "easeInOut",
-                    },
-                  }}
-                />
-              )
-            )}
+          {/* ---------- the handwritten name ---------- */}
+          <div className="relative inline-block">
+            <motion.span
+              className="block whitespace-nowrap px-3 pb-4 pt-3 font-signature text-[clamp(2.5rem,9vw,4.25rem)] leading-none text-primary"
+              style={reduce ? undefined : { clipPath }}
+              animate={timeline ? { color: [INK_WET, INK_DRY] } : undefined}
+              transition={{
+                delay: reduce ? 0 : timeline?.settleAt ?? 0,
+                duration: 0.55,
+                ease: "easeInOut",
+              }}
+            >
+              {profile.shortName}
+            </motion.span>
 
-            {/* The pen nib — glides along each stroke (progressively enhanced) */}
-            {!reduce &&
-              timeline.strokes.map(({ stroke, delay, duration }, index) => (
-                <motion.circle
-                  key={`pen-${index}`}
-                  className="kk-pen"
-                  r={2.7}
-                  fill={PEN_COLOR}
-                  style={{ offsetPath: `path("${stroke.d}")` }}
-                  initial={{ offsetDistance: "0%", opacity: 0 }}
-                  animate={{ offsetDistance: "100%", opacity: [0, 1, 1, 0] }}
-                  transition={{
-                    offsetDistance: { delay, duration, ease: "linear" },
-                    opacity: { delay, duration, times: [0, 0.05, 0.92, 1] },
-                  }}
-                />
-              ))}
+            {/* The pen nib — glides along the baseline while writing */}
+            {!reduce && timeline && (
+              <motion.span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[24%] h-[7px] w-[7px] -translate-x-1/2 rounded-full"
+                style={{ left: penLeft, backgroundColor: PEN_COLOR }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0, 1, 1, 0] }}
+                transition={{
+                  delay: timeline.writeStart,
+                  duration: timeline.writeDur,
+                  times: [0, 0.04, 0.94, 1],
+                  ease: "linear",
+                }}
+              />
+            )}
+          </div>
+
+          {/* Finishing stroke — a small flourish under the completed name */}
+          <svg
+            viewBox="0 0 320 36"
+            aria-hidden="true"
+            className="mt-1 h-7 w-60 max-w-[70vw] sm:w-72"
+          >
+            {reduce ? (
+              <path
+                d={FLOURISH_D}
+                fill="none"
+                stroke={INK_DRY}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : !timeline ? null : (
+              <motion.path
+                d={FLOURISH_D}
+                fill="none"
+                stroke={INK_WET}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{
+                  pathLength: {
+                    delay: timeline.flourishAt,
+                    duration: 0.5,
+                    ease: PEN_EASE,
+                  },
+                  opacity: { delay: timeline.flourishAt, duration: 0.02 },
+                }}
+              />
+            )}
           </svg>
 
           {/* ---------- percentage + line → welcome message ---------- */}
-          <div className="relative mt-9 h-16 w-full">
+          {/* Mounted only when the timeline exists, so every delay below
+              counts from the moment the pen actually starts writing. */}
+          {timeline && (
+          <div className="relative mt-7 h-16 w-full">
             {/* Counter + progress line — visible while the pen writes */}
             <motion.div
               aria-hidden="true"
@@ -334,7 +330,7 @@ export function SignatureLoader() {
               <div className="mt-3.5 h-px w-44 overflow-hidden bg-border">
                 <motion.div
                   className="h-full w-full origin-left bg-primary/70"
-                  style={reduce ? { scaleX: 1 } : { scaleX: lineScale }}
+                  style={reduce ? { scaleX: 1 } : { scaleX: write }}
                 />
               </div>
             </motion.div>
@@ -356,6 +352,7 @@ export function SignatureLoader() {
               </p>
             </motion.div>
           </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
