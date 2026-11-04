@@ -15,8 +15,8 @@ export interface SignatureStroke {
   d: string;
   /** Suggested stroke width (viewBox units) */
   width: number;
-  /** Approximate path length (for duration tuning) */
-  length: number;
+  /** Approximate path length in viewBox units (for duration tuning) */
+  len: number;
 }
 
 export const SIGNATURE_STROKES: SignatureStroke[] = [

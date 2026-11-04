@@ -1,26 +1,41 @@
 "use client";
 
 /**
- * SignatureLoader — a luxury, pen-written signature intro.
+ * SignatureLoader — a cinematic, pen-written signature preloader.
  *
  * "Kishore Kanitkan" is hand-written as a custom SVG signature
  * (generated pen geometry — NOT a cursive font):
  *
  *   1. The pen writes "Kishore", dots the i, writes "Kanitkan",
- *      dots the i, crosses the t — then pulls an underline flourish.
- *   2. A subtle ink "settle" deepens the violet as the ink dries.
- *   3. A hairline progress indicator runs beneath while drawing.
- *   4. "Welcome to my portfolio." fades in, and the screen lifts away
- *      in a soft cinematic blur to reveal the homepage.
+ *      dots the i, crosses the t — progressively, left to right.
+ *   2. A 00%–100% percentage counter runs underneath, with a thin
+ *      progress line below it — both driven by the same MotionValue
+ *      and synchronized to the signing (they hit 100% exactly when
+ *      the last letter stroke completes).
+ *   3. The signature then closes with an elegant finishing stroke —
+ *      the underline flourish — drawn after 100%.
+ *   4. A subtle ink "settle" deepens the violet as the ink dries,
+ *      then "Welcome to my portfolio." fades in.
+ *   5. After a brief hold, the overlay lifts away in a refined
+ *      fade + slide + soft blur to reveal the homepage.
  *
  * Behaviour:
  *   - Plays once per browser session (sessionStorage).
- *   - prefers-reduced-motion: static signature, brief fade, no pen motion.
+ *   - prefers-reduced-motion: static signature, static 100%,
+ *     brief fade — no pen motion, no counter animation.
  *   - Failsafe timer guarantees the homepage always reveals.
  *   - Theme tokens reused from the existing light design system.
+ *   - Counter updates through a MotionValue → zero React re-renders.
  */
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { profile } from "@/data/profile";
 import {
@@ -50,9 +65,15 @@ interface StrokeTiming {
 
 interface Timeline {
   strokes: StrokeTiming[];
+  /** Name complete — the counter/line hit 100% exactly here. */
+  inkEnd: number;
+  /** Every stroke finished, flourish included. */
   drawEnd: number;
+  /** Ink "dries" (colour deepens). */
   settleAt: number;
+  /** "Welcome to my portfolio." fades in. */
   welcomeAt: number;
+  /** Overlay begins its exit. */
   exitAt: number;
 }
 
@@ -78,11 +99,18 @@ function buildTimeline(startDelay: number): Timeline {
     t += duration + PAUSE_AFTER[stroke.kind];
     return timing;
   });
+
+  /* The name finishes with the t-cross; the flourish is the
+     finishing stroke drawn after the counter reaches 100%. */
+  const letterStrokes = strokes.filter((s) => s.stroke.kind !== "flourish");
+  const lastLetter = letterStrokes[letterStrokes.length - 1];
+  const inkEnd = lastLetter.delay + lastLetter.duration;
+
   const drawEnd = t - PAUSE_AFTER.flourish;
   const settleAt = drawEnd + 0.12;
   const welcomeAt = settleAt + 0.34;
   const exitAt = welcomeAt + 1.0;
-  return { strokes, drawEnd, settleAt, welcomeAt, exitAt };
+  return { strokes, inkEnd, drawEnd, settleAt, welcomeAt, exitAt };
 }
 
 /* -------------------------------- component ------------------------------- */
@@ -133,6 +161,34 @@ export function SignatureLoader() {
 
   const timeline = useMemo(() => buildTimeline(reduce ? 0.1 : 0.35), [reduce]);
 
+  /*
+   * 0–100 signing progress, shared by the percentage counter and the
+   * thin line beneath it. MotionValues mutate outside React, so the
+   * counter ticks without a single re-render.
+   */
+  const progress = useMotionValue(0);
+  const counterText = useTransform(
+    progress,
+    (v) => `${String(Math.round(v)).padStart(2, "0")}%`
+  );
+  const lineScale = useTransform(progress, [0, 100], [0, 1]);
+
+  /* Reduced motion → the counter rests at 100%, line already full. */
+  useEffect(() => {
+    if (reduce) progress.set(100);
+  }, [reduce, progress]);
+
+  /* Drive the counter in lockstep with the letter strokes. */
+  useEffect(() => {
+    if (!mounted || alreadyShown || reduce) return;
+    const controls = animate(progress, 100, {
+      delay: timeline.strokes[0].delay,
+      duration: Math.max(timeline.inkEnd - timeline.strokes[0].delay, 0.1),
+      ease: "easeInOut",
+    });
+    return () => controls.stop();
+  }, [mounted, alreadyShown, reduce, progress, timeline]);
+
   useEffect(() => {
     if (!mounted || alreadyShown) return;
 
@@ -177,7 +233,7 @@ export function SignatureLoader() {
           role="status"
           aria-label="Loading portfolio"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.035, filter: "blur(10px)" }}
+          exit={{ opacity: 0, y: -32, scale: 1.02, filter: "blur(10px)" }}
           transition={{ duration: EXIT_MS / 1000, ease: [0.65, 0, 0.35, 1] }}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background px-6"
         >
@@ -258,30 +314,32 @@ export function SignatureLoader() {
               ))}
           </svg>
 
-          {/* ---------- progress hairline → welcome message ---------- */}
-          <div className="relative mt-7 h-12 w-full">
-            {!reduce && (
-              <motion.div
-                aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center"
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 0 }}
-                transition={{ delay: timeline.settleAt, duration: 0.35 }}
-              >
-                <div className="relative h-px w-40 bg-border">
-                  <motion.div
-                    className="absolute inset-y-0 left-0 w-full origin-left bg-primary/70"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{
-                      delay: timeline.strokes[0].delay,
-                      duration: timeline.drawEnd - timeline.strokes[0].delay,
-                      ease: "easeInOut",
-                    }}
-                  />
-                </div>
-              </motion.div>
-            )}
+          {/* ---------- percentage + line → welcome message ---------- */}
+          <div className="relative mt-9 h-16 w-full">
+            {/* Counter + progress line — visible while the pen writes */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 flex flex-col items-center"
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 0 }}
+              transition={{
+                delay: reduce ? 1.4 : timeline.settleAt,
+                duration: 0.4,
+                ease: "easeInOut",
+              }}
+            >
+              <motion.span className="font-display text-xs font-medium tabular-nums tracking-[0.3em] text-muted-foreground">
+                {reduce ? "100%" : counterText}
+              </motion.span>
+              <div className="mt-3.5 h-px w-44 overflow-hidden bg-border">
+                <motion.div
+                  className="h-full w-full origin-left bg-primary/70"
+                  style={reduce ? { scaleX: 1 } : { scaleX: lineScale }}
+                />
+              </div>
+            </motion.div>
+
+            {/* Welcome — takes over once the ink has settled */}
             <motion.div
               className="absolute inset-0 flex flex-col items-center justify-center text-center"
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
