@@ -9,7 +9,7 @@ const FOOTER_NAV: { label: string; type: "section" | "route"; target: string }[]
   { label: "Home", type: "section", target: "hero" },
   { label: "About", type: "section", target: "about" },
   { label: "Skills", type: "section", target: "skills" },
-  { label: "Projects", type: "route", target: "/projects" },
+  { label: "Projects", type: "section", target: "projects" },
   { label: "Experience", type: "section", target: "experience" },
   { label: "Certifications", type: "section", target: "certifications" },
   { label: "Contact", type: "section", target: "contact" },

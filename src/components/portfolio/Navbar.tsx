@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Home", type: "section", target: "hero" },
   { label: "About", type: "section", target: "about" },
   { label: "Skills", type: "section", target: "skills" },
-  { label: "Projects", type: "route", target: "/projects" },
+  { label: "Projects", type: "section", target: "projects" },
   { label: "Experience", type: "section", target: "experience" },
   { label: "Certifications", type: "section", target: "certifications" },
   { label: "Contact", type: "section", target: "contact" },
@@ -27,6 +27,7 @@ const SECTION_IDS = [
   "hero",
   "about",
   "skills",
+  "projects",
   "experience",
   "education",
   "certifications",
@@ -58,7 +59,14 @@ export function Navbar() {
   }, [menuOpen]);
 
   const isActive = (item: NavItem) => {
-    if (item.type === "route") return path.startsWith("/projects");
+    // Projects stays highlighted on the dedicated projects pages too
+    if (item.target === "projects") {
+      return (
+        path.startsWith("/projects") ||
+        (path === "/" && activeSection === "projects")
+      );
+    }
+    if (item.type === "route") return path.startsWith(item.target);
     if (path !== "/") return false;
     if (item.target === "hero") return activeSection === "" || activeSection === "hero";
     return activeSection === item.target;

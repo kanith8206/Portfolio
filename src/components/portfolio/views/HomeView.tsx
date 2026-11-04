@@ -6,11 +6,12 @@ import { Contact } from "../Contact";
 import { Education } from "../Education";
 import { Experience } from "../Experience";
 import { Hero } from "../Hero";
+import { Projects } from "../Projects";
 import { Skills } from "../Skills";
 
 /**
  * The home page is a single scrolling composition of sections.
- * Section ids: hero, about, skills, experience, education, certifications, contact
+ * Section ids: hero, about, skills, projects, experience, education, certifications, contact
  */
 export function HomeView() {
   return (
@@ -18,6 +19,7 @@ export function HomeView() {
       <Hero />
       <About />
       <Skills />
+      <Projects />
       <Experience />
       <Education />
       <Certifications />

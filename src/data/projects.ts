@@ -18,6 +18,24 @@ export interface ProjectLink {
   demo?: string;
 }
 
+export interface ArchitectureLayer {
+  /** Layer name, e.g. "Client Layer" */
+  name: string;
+  /** One-line responsibility of the layer */
+  role: string;
+  /** Components / responsibilities living in this layer */
+  nodes: string[];
+}
+
+export interface ProjectArchitecture {
+  /** Plain-language summary of how the system is structured */
+  summary: string;
+  /** Ordered top-to-bottom layer stack */
+  layers: ArchitectureLayer[];
+  /** Numbered end-to-end interaction flow */
+  flow: string[];
+}
+
 export interface Project {
   slug: string;
   title: string;
@@ -33,6 +51,8 @@ export interface Project {
   problem: string;
   solution: string;
   features: ProjectFeature[];
+  /** High-level system architecture — rendered on the detail page as a diagram */
+  architecture?: ProjectArchitecture;
   role: string[];
   challenges: string[];
   future: string[];
@@ -81,6 +101,51 @@ export const projects: Project[] = [
           "Support for multiple languages, making the platform usable by people from different linguistic backgrounds in a crisis.",
       },
     ],
+    architecture: {
+      summary:
+        "The platform follows a three-tier JavaScript architecture: a lightweight client where people raise and follow alerts, an application layer that validates, classifies and dispatches them, and a data layer that keeps every alert and coordination status consistent for everyone involved.",
+      layers: [
+        {
+          name: "Client Layer",
+          role: "What people use in an emergency",
+          nodes: [
+            "SOS Alert Flow",
+            "Multilingual Interface",
+            "Notification Center",
+            "Coordination Dashboard",
+          ],
+        },
+        {
+          name: "Application Layer",
+          role: "Alerting & coordination logic",
+          nodes: [
+            "SOS Validation",
+            "Urgency Classification",
+            "Notification Dispatch",
+            "Responder Assignment",
+            "Status Tracking",
+          ],
+        },
+        {
+          name: "Data Layer",
+          role: "State for alerts, people & responses",
+          nodes: [
+            "Alert Records",
+            "User & Language Profiles",
+            "Response Status",
+            "Notification Queue",
+          ],
+        },
+      ],
+      flow: [
+        "A person in distress raises an SOS through the guided alert flow.",
+        "The request is validated and stored together with the sender's language preference.",
+        "The alert is classified by urgency so critical cases surface first.",
+        "Emergency notifications fan out to available responders.",
+        "Responders coordinate, assign and update the rescue status.",
+        "Live status keeps every party informed until the alert is resolved.",
+      ],
+    },
     role: [
       "Designed and developed the platform's core emergency assistance flows — SOS alerts, emergency notifications, multilingual access, and rescue coordination.",
       "Built the platform using JavaScript with a focus on simplicity and speed under high-pressure scenarios.",
@@ -138,6 +203,49 @@ export const projects: Project[] = [
           "Inclusive design decisions that make the platform easier to use for people with diverse needs.",
       },
     ],
+    architecture: {
+      summary:
+        "Paz is structured as a calm pipeline: an accessible, multilingual front end where conversations happen; an AI service layer that shapes supportive responses under strict guardrails; and a data layer that preserves session context, language, and preferences.",
+      layers: [
+        {
+          name: "Experience Layer",
+          role: "Where conversations happen",
+          nodes: [
+            "Conversational Chat UI",
+            "Responsive Layouts",
+            "Multilingual Interface",
+            "Accessible Components",
+          ],
+        },
+        {
+          name: "AI Service Layer",
+          role: "Supportive, guard-railed intelligence",
+          nodes: [
+            "Conversational AI Engine",
+            "Response Guardrails",
+            "Sentiment Awareness",
+            "Supportive Technique Library",
+          ],
+        },
+        {
+          name: "Data Layer",
+          role: "Context, preferences & resources",
+          nodes: [
+            "Session Context",
+            "User Preferences",
+            "Language Packs",
+            "Wellbeing Resources",
+          ],
+        },
+      ],
+      flow: [
+        "The user opens a conversation in the language they are most comfortable with.",
+        "Each message is analysed for context and emotional tone.",
+        "The AI engine composes a calm, supportive, non-clinical reply.",
+        "Response guardrails keep the guidance safe and consistent.",
+        "Session context is preserved so the conversation stays coherent over time.",
+      ],
+    },
     role: [
       "Designed and built the responsive, accessible interface of the assistant platform.",
       "Integrated the AI-assisted experience with multilingual support and accessibility improvements.",

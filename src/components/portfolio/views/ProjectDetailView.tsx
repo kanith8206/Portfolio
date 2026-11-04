@@ -20,20 +20,27 @@ import {
   Lightbulb,
   Link2,
   ListChecks,
+  Network,
   Rocket,
   UserCheck,
 } from "lucide-react";
 import { useEffect } from "react";
-import { getNextProject, type Project } from "@/data/projects";
+import {
+  getNextProject,
+  type Project,
+  type ProjectLink,
+} from "@/data/projects";
 import { useActiveSection, useRouter } from "@/hooks/use-hash-router";
+import { cn } from "@/lib/utils";
+import { ArchitectureDiagram } from "../ArchitectureDiagram";
 import { Reveal } from "../Reveal";
-import { NotFoundView } from "./NotFoundView";
 
 const SECTION_ICONS = {
   overview: Info,
   problem: AlertTriangle,
   solution: Lightbulb,
   features: ListChecks,
+  architecture: Network,
   stack: Layers,
   role: UserCheck,
   challenges: Flag,
@@ -45,6 +52,7 @@ const SECTION_LABELS: Record<string, string> = {
   problem: "Problem Statement",
   solution: "Proposed Solution",
   features: "Key Features",
+  architecture: "System Architecture",
   stack: "Technology Stack",
   role: "My Role & Contributions",
   challenges: "Challenges Faced",
@@ -52,13 +60,15 @@ const SECTION_LABELS: Record<string, string> = {
   screenshots: "Screenshots",
 };
 
+// Module-level constant so the IntersectionObserver subscription stays stable
+const SECTION_IDS = Object.keys(SECTION_LABELS);
+
 export function ProjectDetailView({ project }: { project: Project }) {
   const { navigate } = useRouter();
   const next = getNextProject(project.slug);
 
   // Scrollspy for the sticky section nav
-  const sectionIds = Object.keys(SECTION_LABELS);
-  const active = useActiveSection(sectionIds, true);
+  const active = useActiveSection(SECTION_IDS, true);
 
   useEffect(() => {
     document.title = `${project.title} — Projects`;
@@ -94,6 +104,8 @@ export function ProjectDetailView({ project }: { project: Project }) {
             <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">
               {project.shortDescription}
             </p>
+            {/* Primary links — visible without scrolling */}
+            <ProjectLinkButtons links={project.links} className="mt-6" />
           </header>
         </Reveal>
 
@@ -106,7 +118,9 @@ export function ProjectDetailView({ project }: { project: Project }) {
             <MetaCell
               label="Links"
               value={
-                project.links.github || project.links.demo ? "Available below" : "To be added"
+                project.links.github || project.links.demo
+                  ? "Demo & GitHub above"
+                  : "To be added"
               }
             />
           </dl>
@@ -139,7 +153,7 @@ export function ProjectDetailView({ project }: { project: Project }) {
               On this page
             </p>
             <ul className="mt-4 space-y-1">
-              {sectionIds.map((id) => (
+              {SECTION_IDS.map((id) => (
                 <li key={id}>
                   <a
                     href={`#${id}`}
@@ -194,6 +208,21 @@ export function ProjectDetailView({ project }: { project: Project }) {
                   </div>
                 ))}
               </div>
+            </TextSection>
+
+            <TextSection
+              id="architecture"
+              Icon={SECTION_ICONS.architecture}
+              title="System Architecture"
+            >
+              {project.architecture ? (
+                <ArchitectureDiagram architecture={project.architecture} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Architecture notes for this project are being written and will
+                  appear here.
+                </p>
+              )}
             </TextSection>
 
             <TextSection id="stack" Icon={SECTION_ICONS.stack} title="Technology Stack">
@@ -262,48 +291,7 @@ export function ProjectDetailView({ project }: { project: Project }) {
             {/* Links */}
             <section aria-label="Project links" className="rounded-2xl border border-border bg-card p-6 sm:p-7">
               <h3 className="font-display text-base font-bold text-foreground">Project links</h3>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {project.links.github ? (
-                  <a
-                    href={project.links.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                    View on GitHub
-                    <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span
-                    title="GitHub repository link — to be added"
-                    className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-dashed border-border px-5 py-2.5 text-sm font-medium text-muted-foreground/60"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                    GitHub — link to be added
-                  </span>
-                )}
-                {project.links.demo ? (
-                  <a
-                    href={project.links.demo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-violet-700"
-                  >
-                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                    Live demo
-                    <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span
-                    title="Live demo link — to be added"
-                    className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-dashed border-border px-5 py-2.5 text-sm font-medium text-muted-foreground/60"
-                  >
-                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                    Live demo — link to be added
-                  </span>
-                )}
-              </div>
+              <ProjectLinkButtons links={project.links} className="mt-4" />
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 Links appear here once the repository / deployment is finalised — nothing is
                 invented in the meantime.
@@ -339,6 +327,63 @@ export function ProjectDetailView({ project }: { project: Project }) {
 }
 
 /* ---------- building blocks ---------- */
+
+/**
+ * Demo + GitHub buttons. When a link is missing it renders as an honest,
+ * disabled placeholder — never a fabricated URL.
+ */
+function ProjectLinkButtons({
+  links,
+  className,
+}: {
+  links: ProjectLink;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-wrap gap-3", className)}>
+      {links.demo ? (
+        <a
+          href={links.demo}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_10px_28px_-12px_rgba(124,58,237,0.6)] transition-all hover:-translate-y-0.5 hover:bg-violet-700"
+        >
+          <Link2 className="h-4 w-4" aria-hidden="true" />
+          Live demo
+          <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+        </a>
+      ) : (
+        <span
+          title="Live demo link — to be added"
+          className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-dashed border-border px-5 py-2.5 text-sm font-medium text-muted-foreground/60"
+        >
+          <Link2 className="h-4 w-4" aria-hidden="true" />
+          Live demo — link to be added
+        </span>
+      )}
+      {links.github ? (
+        <a
+          href={links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary"
+        >
+          <Github className="h-4 w-4" aria-hidden="true" />
+          View on GitHub
+          <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+        </a>
+      ) : (
+        <span
+          title="GitHub repository link — to be added"
+          className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-dashed border-border px-5 py-2.5 text-sm font-medium text-muted-foreground/60"
+        >
+          <Github className="h-4 w-4" aria-hidden="true" />
+          GitHub — link to be added
+        </span>
+      )}
+    </div>
+  );
+}
 
 function MetaCell({ label, value }: { label: string; value: string }) {
   return (

@@ -21,7 +21,7 @@ import { useRouter } from "@/hooks/use-hash-router";
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
 export function Hero() {
-  const { navigate, navigateToSection } = useRouter();
+  const { navigateToSection } = useRouter();
   const reduce = useReducedMotion();
 
   // Subtle parallax for the orbit graphic
@@ -129,7 +129,7 @@ export function Hero() {
           >
             <button
               type="button"
-              onClick={() => navigate("/projects")}
+              onClick={() => navigateToSection("projects")}
               className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-10px_rgba(124,58,237,0.55)] transition-all hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-[0_14px_34px_-10px_rgba(124,58,237,0.6)]"
             >
               View My Projects
