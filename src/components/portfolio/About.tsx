@@ -89,9 +89,13 @@ export function About() {
                 className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-violet-200/40 blur-2xl"
               />
               <div className="flex items-center gap-4">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-accent font-signature text-3xl text-primary">
-                  KK
-                </span>
+                <img
+                  src={profile.photo}
+                  alt={`Portrait of ${profile.fullName}`}
+                  width={684}
+                  height={800}
+                  className="h-16 w-16 shrink-0 rounded-2xl border border-primary/25 object-cover object-[center_28%]"
+                />
                 <div>
                   <h3 className="font-display text-lg font-bold text-foreground">
                     {profile.fullName}

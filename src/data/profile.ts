@@ -22,6 +22,8 @@ export const profile = {
   schoolYear: "2023",
   schoolPercent: "76.66%",
   resumePath: "/resume.pdf",
+  // Professional headshot (optimized webp served from /images/)
+  photo: "/images/profile.webp",
   // TODO: Add real profile URLs here when available (leave "" to show a graceful placeholder).
   github: "",
   linkedin: "",

@@ -237,17 +237,20 @@ export function Hero() {
               <NodeBadge Icon={Workflow} label="Flow" small className="bottom-[2%] left-[40%]" />
             </div>
 
-            {/* Center card */}
+            {/* Center card — portrait */}
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
               <span
                 aria-hidden="true"
                 className="animate-pulse-ring absolute inset-0 rounded-3xl border-2 border-violet-400/50 motion-reduce:animate-none"
               />
-              <div className="relative flex h-36 w-36 flex-col items-center justify-center rounded-3xl border border-border bg-white/90 shadow-[0_20px_50px_-20px_rgba(124,58,237,0.35)] backdrop-blur sm:h-40 sm:w-40">
-                <span className="font-signature text-5xl leading-none text-primary">KK</span>
-                <span className="mt-2 text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-muted-foreground">
-                  AI &amp; Full-Stack
-                </span>
+              <div className="relative h-36 w-36 overflow-hidden rounded-3xl border border-border bg-white shadow-[0_20px_50px_-20px_rgba(124,58,237,0.35)] sm:h-40 sm:w-40">
+                <img
+                  src={profile.photo}
+                  alt={`Portrait of ${profile.fullName}`}
+                  width={684}
+                  height={800}
+                  className="h-full w-full object-cover object-[center_28%]"
+                />
               </div>
             </div>
 
