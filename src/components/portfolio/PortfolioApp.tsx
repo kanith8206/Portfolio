@@ -18,6 +18,7 @@ import { CursorGlow } from "./CursorGlow";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { SignatureLoader } from "./SignatureLoader";
+import { WellnessVisionView } from "./wellness/WellnessVisionView";
 import { HomeView } from "./views/HomeView";
 import { NotFoundView } from "./views/NotFoundView";
 import { ProjectDetailView } from "./views/ProjectDetailView";
@@ -85,6 +86,10 @@ function resolveView(path: string): { key: string; element: React.ReactNode } {
     const slug = path.replace("/projects/", "").replace(/\/$/, "");
     const project = getProject(slug);
     if (project) {
+      // Flagship case study gets its own premium view; the rest use the template
+      if (slug === "ai-wellnessvision") {
+        return { key: `project-${slug}`, element: <WellnessVisionView /> };
+      }
       return { key: `project-${slug}`, element: <ProjectDetailView project={project} /> };
     }
     return { key: "not-found", element: <NotFoundView /> };
