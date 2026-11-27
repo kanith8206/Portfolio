@@ -15,6 +15,7 @@ import { getProject } from "@/data/projects";
 import { RouterProvider, useRouter } from "@/hooks/use-hash-router";
 import { BackToTop } from "./BackToTop";
 import { CursorGlow } from "./CursorGlow";
+import { DisasterResponseView } from "./disaster/DisasterResponseView";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { SignatureLoader } from "./SignatureLoader";
@@ -86,9 +87,12 @@ function resolveView(path: string): { key: string; element: React.ReactNode } {
     const slug = path.replace("/projects/", "").replace(/\/$/, "");
     const project = getProject(slug);
     if (project) {
-      // Flagship case study gets its own premium view; the rest use the template
+      // Flagship case studies get their own premium views; the rest use the template
       if (slug === "ai-wellnessvision") {
         return { key: `project-${slug}`, element: <WellnessVisionView /> };
+      }
+      if (slug === "integrated-disaster-response") {
+        return { key: `project-${slug}`, element: <DisasterResponseView /> };
       }
       return { key: `project-${slug}`, element: <ProjectDetailView project={project} /> };
     }

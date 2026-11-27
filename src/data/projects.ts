@@ -40,6 +40,8 @@ export interface Project {
   slug: string;
   title: string;
   category: "AI" | "Full-Stack";
+  /** Optional highlight label rendered on the card, e.g. "Major Project" */
+  badge?: string;
   shortDescription: string;
   thumbnail: string;
   thumbnailAlt: string;
@@ -60,6 +62,162 @@ export interface Project {
 }
 
 export const projects: Project[] = [
+  {
+    slug: "integrated-disaster-response",
+    title: "Integrated Disaster Reporting & Emergency Response System",
+    category: "Full-Stack",
+    badge: "Major Project",
+    shortDescription:
+      "A three-tier emergency coordination platform connecting citizens, field responders, and command administrators — GPS-tagged SOS reporting, live responder telemetry, NDMA SACHET alert sync, and an installable Progressive Web App built on Java 21 and Spring Boot.",
+    thumbnail:
+      "/images/projects/disaster/admin_live_operations_map_desktop_1440x900.png",
+    thumbnailAlt:
+      "Actual screenshot of the Disaster Response Mission Control dashboard showing a tactical India map radar with incidents, responders, warnings and shelters, emergency alert counters, and a two-factor-guarded broadcast terminal",
+    tags: ["Java 21", "Spring Boot 3.4", "MySQL", "Leaflet GIS", "PWA"],
+    stack: [
+      "Java 21",
+      "Spring Boot 3.4",
+      "MySQL 8.0",
+      "Spring Security",
+      "JWT",
+      "JavaScript",
+      "HTML",
+      "CSS",
+      "Leaflet GIS",
+      "OSRM",
+      "Docker",
+      "Maven",
+    ],
+    year: "To be added",
+    status: "Major Project",
+    overview:
+      "The Integrated Disaster Reporting and Emergency Response System is a unified full-stack web and Progressive Web Application built on Java 21, Spring Boot 3.4, MySQL 8.0, and Leaflet GIS. It connects three coordinated tiers — citizens who report and call for help, field responders who run rescue missions, and command administrators who orchestrate the operation — so that disaster reporting, live GPS tracking, official NDMA SACHET warnings, and task dispatch all flow through one platform instead of fragmented channels.",
+    problem:
+      "In a typical disaster, the communication chain breaks at every link. Trapped citizens struggle to share exact GPS coordinates or photo evidence with anyone who can act. Control rooms lack real-time visibility into responder proximity and workload, so dispatch becomes guesswork. Responders operate on static coordinates without live victim routing. And national meteorological warnings stay siloed from the people they are issued for — each gap costs minutes that matter.",
+    solution:
+      "A real-time coordination loop instead of disconnected tools: a dual-action Emergency SOS (audible siren plus locked GPS beacon), a smart dispatch engine matching incidents to responders by zone, proximity and duty status, continuous watchPosition() telemetry with OSRM turn-by-turn routing, and automated ingestion of the NDMA SACHET CAP feed so official warnings reach citizens the moment they are published.",
+    features: [
+      {
+        title: "Emergency SOS Reporting",
+        description:
+          "A dual-action distress signal — a loud Web Audio siren for drawing attention and a silent locked GPS beacon that transmits the sender's location for help.",
+      },
+      {
+        title: "GPS-Based Location Tracking",
+        description:
+          "Continuous watchPosition() streaming pins citizens and responders to the map, so every report and every unit carries accurate, live coordinates.",
+      },
+      {
+        title: "Photo & Video Evidence Submission",
+        description:
+          "Geotagged camera capture attaches photos and video to incident reports, giving dispatchers and responders visual ground truth before they arrive.",
+      },
+      {
+        title: "Real-Time Responder Tracking",
+        description:
+          "A live operations radar shows unit positions, speed, heading and battery state — citizens can watch their assigned responder approach on the safety map.",
+      },
+      {
+        title: "Smart Responder Assignment",
+        description:
+          "A proximity-aware dispatch engine matches each incident to the nearest suitable unit using zone specialisation, workload and duty status.",
+      },
+      {
+        title: "Centralized Administrator Dashboard",
+        description:
+          "A mission-control command center with the live sector radar, emergency broadcasts, responder task management, and incident telemetry in one screen.",
+      },
+      {
+        title: "NDMA SACHET Alert Integration",
+        description:
+          "A scheduled service ingests the NDMA SACHET CAP RSS feed every five minutes, cataloging official state-level warnings directly into the platform.",
+      },
+      {
+        title: "Role-Based Authentication",
+        description:
+          "Spring Security with JWT sessions separates citizen, responder, and admin capabilities, with a 6-digit step-up 2FA PIN guarding high-impact admin operations.",
+      },
+      {
+        title: "Progressive Web App Support",
+        description:
+          "An installable PWA with offline-ready survival guidance, so the portal launches fast and stays useful even on weak disaster-zone networks.",
+      },
+    ],
+    architecture: {
+      summary:
+        "Four coordinated tiers: multi-role PWA clients (citizen, responder, admin) talk over HTTPS to a Spring Security gateway with JWT and step-up 2FA; Java 21 / Spring Boot 3.4 services handle reporting, tracking, smart dispatch, and NDMA sync; MySQL 8.0 persists state while the NDMA SACHET RSS feed and the OSRM routing engine serve as external data sources.",
+      layers: [
+        {
+          name: "Client Tier",
+          role: "Multi-role PWA / web clients",
+          nodes: [
+            "Citizen Portal — SOS & reporting",
+            "Responder Console — live GPS telemetry",
+            "Admin Command Center — radar & 2FA",
+          ],
+        },
+        {
+          name: "Security Gateway",
+          role: "Spring Security · JWT · 2FA",
+          nodes: [
+            "Spring Security filter chain",
+            "JWT stateless sessions (HMAC-SHA-256)",
+            "6-digit step-up 2FA admin PIN",
+          ],
+        },
+        {
+          name: "Core Services",
+          role: "Spring Boot 3.4 · Java 21",
+          nodes: [
+            "CitizenReportService + spatial dedup",
+            "ResponderTrackingService + OSRM router",
+            "SmartAssignmentService proximity engine",
+            "NdmaSyncService scheduled CAP ingestion",
+          ],
+        },
+        {
+          name: "Data & External Feeds",
+          role: "MySQL 8.0 · NDMA · OSRM",
+          nodes: [
+            "MySQL 8.0 (HikariCP pool)",
+            "NDMA SACHET CAP RSS feed",
+            "OSRM routing engine",
+          ],
+        },
+      ],
+      flow: [
+        "A citizen transmits an SOS or files a geotagged report with photo/video evidence from the PWA.",
+        "Spring Security validates the JWT and the caller's role before any service is reached.",
+        "CitizenReportService stores the incident, deduplicating reports within a 150 m radius.",
+        "SmartAssignmentService matches the incident to nearby duty-active responders by zone and proximity.",
+        "ResponderTrackingService streams live GPS telemetry and OSRM turn-by-turn routes to the field unit.",
+        "NdmaSyncService ingests the NDMA SACHET CAP feed every five minutes so official warnings reach citizens.",
+      ],
+    },
+    // TO ADD YOUR INDIVIDUAL CONTRIBUTION: replace this placeholder array in
+    // src/data/projects.ts (search for "integrated-disaster-response"). The
+    // detail page renders each array item as one contribution bullet.
+    role: [
+      "Individual contribution — to be added. Edit this list in src/data/projects.ts to describe what you personally built on this project.",
+    ],
+    challenges: [
+      "Keeping the reporting flow usable on weak disaster-zone networks — the PWA must degrade gracefully when connectivity drops mid-report.",
+      "Making GPS telemetry trustworthy: accuracy, battery cost, and update cadence had to be balanced so live tracking stays honest without draining field devices.",
+      "Ingesting an external government CAP feed defensively — timeouts, schema surprises, and duplicates (handled with an O(1) in-memory key set) could never be allowed to stall the app.",
+      "Separating three very different user experiences — citizen, responder, admin — behind one role-aware security model without leaking capabilities across roles.",
+    ],
+    future: [
+      "AI-based disaster prediction to flag emerging risks before citizen reports spike.",
+      "Intelligent emergency classification that prioritises the incident queue automatically.",
+      "Multilingual voice reporting so citizens can file distress reports hands-free in their own language.",
+      "Satellite image analysis to cross-check ground reports with aerial imagery of affected areas.",
+      "Automated resource allocation that plans rescue-team and supply distribution from live incident density.",
+    ],
+    links: {
+      github:
+        "https://github.com/Matheeshkumar368/Integrated-Disaster-Reporting-and-Emergency-Response-System",
+    },
+  },
   {
     slug: "ai-wellnessvision",
     title: "AI WellnessVision",
