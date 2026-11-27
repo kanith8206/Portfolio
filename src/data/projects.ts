@@ -36,6 +36,24 @@ export interface ProjectArchitecture {
   flow: string[];
 }
 
+export interface ProjectGalleryItem {
+  /** Stable id, also used as the mockup registry key */
+  id: string;
+  title: string;
+  description: string;
+  /** Device chrome the illustrative mockup is framed in */
+  frame: "desktop" | "mobile";
+  tags: string[];
+}
+
+export interface ProjectGallery {
+  title: string;
+  intro: string;
+  /** Honesty note — mockups are illustrative, never real screenshots */
+  note: string;
+  items: ProjectGalleryItem[];
+}
+
 export interface Project {
   slug: string;
   title: string;
@@ -55,6 +73,8 @@ export interface Project {
   features: ProjectFeature[];
   /** High-level system architecture — rendered on the detail page as a diagram */
   architecture?: ProjectArchitecture;
+  /** Visual showcase gallery — illustrative mockups rendered on the detail page */
+  gallery?: ProjectGallery;
   role: string[];
   challenges: string[];
   future: string[];
@@ -462,7 +482,66 @@ export const projects: Project[] = [
       "Offline-friendly access for low-connectivity disaster zones.",
       "Integration pathways with official emergency services and helplines.",
     ],
-    links: {},
+    gallery: {
+      title: "Project Gallery",
+      intro:
+        "A visual tour of the platform's six core experiences. The repository does not include screenshots of a deployed build, so each panel below is an illustrative interface mockup — designed from the platform's actual features, application routes and sample data as documented in the repository.",
+      note:
+        "Illustrative UI mockups — inspired by the documented features and sample data in the GitHub repository. They are design visualisations, not screenshots of a deployed application.",
+      items: [
+        {
+          id: "citizen-dashboard",
+          title: "Citizen Emergency Dashboard",
+          description:
+            "The /citizen screen: a large one-tap SOS button with live GPS location sharing, a safety status beacon, quick emergency categories (Injured, Trapped, Medical, Flood, Fire) and one-tap access to voice messages, the family safety beacon and rescue chat.",
+          frame: "mobile",
+          tags: ["One-Tap SOS", "Live GPS", "Safety Status"],
+        },
+        {
+          id: "rescue-dashboard",
+          title: "Rescue Team Dashboard",
+          description:
+            "The /rescue console: incoming SOS alerts arrive in real time over Socket.IO with severity, location and the requester's message. Teams assign rescue units, follow each rescue from dispatch to resolution and push live status updates back to the citizen.",
+          frame: "desktop",
+          tags: ["Real-Time Queue", "Unit Assignment", "Rescue Status"],
+        },
+        {
+          id: "admin-dashboard",
+          title: "Admin Dashboard",
+          description:
+            "The /admin control panel: platform-wide emergency analytics, live incident monitoring, rescue-team management and a heatmap view that visualises incident density by location across the service area.",
+          frame: "desktop",
+          tags: ["Emergency Analytics", "Incident Monitoring", "Heatmap"],
+        },
+        {
+          id: "gps-tracking",
+          title: "Live GPS Tracking",
+          description:
+            "The live map layer built on Mapbox GL: emergency locations appear as pulsing markers while rescue units are tracked en route with live ETAs — giving coordinators real situational awareness during a response.",
+          frame: "desktop",
+          tags: ["Mapbox GL", "Unit Markers", "Live ETAs"],
+        },
+        {
+          id: "silent-mode",
+          title: "Silent Rescue Mode",
+          description:
+            "The /silent-rescue screen: a discreet, dimmed interface that triggers a distress alert through a long-press — no sound, no flash — designed for sensitive situations where attention must stay low.",
+          frame: "mobile",
+          tags: ["Long-Press Trigger", "Discreet", "Low Attention"],
+        },
+        {
+          id: "multilingual",
+          title: "Multilingual Support",
+          description:
+            "Language switching built on i18next: the full interface — including the SOS flow — works in English, Tamil, Hindi, Telugu and Malayalam, so language is never a barrier between a person and the help they need.",
+          frame: "mobile",
+          tags: ["i18next", "5 Languages", "SOS Flow"],
+        },
+      ],
+    },
+    links: {
+      github: "https://github.com/kanith8206/smart-rescue-coordination-platform",
+    },
   },
   {
     slug: "paz-ai-anxiety-assistant",

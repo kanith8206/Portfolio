@@ -15,6 +15,7 @@ import {
   Flag,
   Github,
   ImageOff,
+  Images,
   Info,
   Layers,
   Lightbulb,
@@ -34,6 +35,7 @@ import { useActiveSection, useRouter } from "@/hooks/use-hash-router";
 import { cn } from "@/lib/utils";
 import { ArchitectureDiagram } from "../ArchitectureDiagram";
 import { Reveal } from "../Reveal";
+import { ProjectGallerySection } from "../gallery/ProjectGallery";
 
 const SECTION_ICONS = {
   overview: Info,
@@ -67,8 +69,13 @@ export function ProjectDetailView({ project }: { project: Project }) {
   const { navigate } = useRouter();
   const next = getNextProject(project.slug);
 
-  // Scrollspy for the sticky section nav
+  // Scrollspy for the sticky section nav — the screenshots anchor doubles as
+  // the visual project gallery when the project provides one.
   const active = useActiveSection(SECTION_IDS, true);
+  const labels: Record<string, string> = {
+    ...SECTION_LABELS,
+    screenshots: project.gallery ? "Project Gallery" : SECTION_LABELS.screenshots,
+  };
 
   useEffect(() => {
     document.title = `${project.title} — Projects`;
@@ -170,7 +177,7 @@ export function ProjectDetailView({ project }: { project: Project }) {
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`}
                   >
-                    {SECTION_LABELS[id]}
+                    {labels[id]}
                   </a>
                 </li>
               ))}
@@ -265,27 +272,40 @@ export function ProjectDetailView({ project }: { project: Project }) {
               markerColor="bg-emerald-500"
             />
 
-            {/* Screenshots */}
-            <section id="screenshots" aria-label="Project screenshots" className="scroll-mt-28">
-              <SectionTitle Icon={ImageOff} title={SECTION_LABELS.screenshots} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                {[1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/40 text-center"
-                  >
-                    <ImageOff className="h-6 w-6 text-muted-foreground/50" aria-hidden="true" />
-                    <p className="px-6 text-xs text-muted-foreground">
-                      Screenshot {n} — will be added here
-                    </p>
+            {/* Visual project gallery / screenshots */}
+            <section id="screenshots" aria-label={labels.screenshots} className="scroll-mt-28">
+              <Reveal>
+                <SectionTitle
+                  Icon={project.gallery ? Images : ImageOff}
+                  title={labels.screenshots}
+                />
+              </Reveal>
+              {project.gallery ? (
+                <div className="mt-7">
+                  <ProjectGallerySection gallery={project.gallery} />
+                </div>
+              ) : (
+                <>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {[1, 2].map((n) => (
+                      <div
+                        key={n}
+                        className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/40 text-center"
+                      >
+                        <ImageOff className="h-6 w-6 text-muted-foreground/50" aria-hidden="true" />
+                        <p className="px-6 text-xs text-muted-foreground">
+                          Screenshot {n} — will be added here
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Real screenshots are placed in{" "}
-                <code className="rounded bg-muted px-1 py-0.5">public/projects/</code> and
-                referenced from <code className="rounded bg-muted px-1 py-0.5">src/data/projects.ts</code>.
-              </p>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Real screenshots are placed in{" "}
+                    <code className="rounded bg-muted px-1 py-0.5">public/projects/</code> and
+                    referenced from <code className="rounded bg-muted px-1 py-0.5">src/data/projects.ts</code>.
+                  </p>
+                </>
+              )}
             </section>
 
             {/* Links */}

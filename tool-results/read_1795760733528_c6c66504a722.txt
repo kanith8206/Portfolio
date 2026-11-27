@@ -1,0 +1,581 @@
+     1→     1→/**
+     2→     2→ * Projects data — single source of truth for the projects grid AND the
+     3→     3→ * dedicated detail pages. To add a new project, copy the shape below,
+     4→     4→ * fill in the fields, and it automatically gets a full detail page at
+     5→     5→ * #/projects/<slug> built from the reusable template.
+     6→     6→ *
+     7→     7→ * HONESTY RULE: only claim what is verified. Missing info stays `undefined`
+     8→     8→ * or "To be added" — placeholders are rendered gracefully by the template.
+     9→     9→ */
+    10→    10→
+    11→    11→export interface ProjectFeature {
+    12→    12→  title: string;
+    13→    13→  description: string;
+    14→    14→}
+    15→    15→
+    16→    16→export interface ProjectLink {
+    17→    17→  github?: string;
+    18→    18→  demo?: string;
+    19→    19→}
+    20→    20→
+    21→    21→export interface ArchitectureLayer {
+    22→    22→  /** Layer name, e.g. "Client Layer" */
+    23→    23→  name: string;
+    24→    24→  /** One-line responsibility of the layer */
+    25→    25→  role: string;
+    26→    26→  /** Components / responsibilities living in this layer */
+    27→    27→  nodes: string[];
+    28→    28→}
+    29→    29→
+    30→    30→export interface ProjectArchitecture {
+    31→    31→  /** Plain-language summary of how the system is structured */
+    32→    32→  summary: string;
+    33→    33→  /** Ordered top-to-bottom layer stack */
+    34→    34→  layers: ArchitectureLayer[];
+    35→    35→  /** Numbered end-to-end interaction flow */
+    36→    36→  flow: string[];
+    37→    37→}
+    38→    38→
+    39→    39→export interface Project {
+    40→    40→  slug: string;
+    41→    41→  title: string;
+    42→    42→  category: "AI" | "Full-Stack";
+    43→    43→  /** Optional highlight label rendered on the card, e.g. "Major Project" */
+    44→    44→  badge?: string;
+    45→    45→  shortDescription: string;
+    46→    46→  thumbnail: string;
+    47→    47→  thumbnailAlt: string;
+    48→    48→  tags: string[];
+    49→    49→  stack: string[];
+    50→    50→  year: string; // use "To be added" when unknown
+    51→    51→  status: string;
+    52→    52→  overview: string;
+    53→    53→  problem: string;
+    54→    54→  solution: string;
+    55→    55→  features: ProjectFeature[];
+    56→    56→  /** High-level system architecture — rendered on the detail page as a diagram */
+    57→    57→  architecture?: ProjectArchitecture;
+    58→    58→  role: string[];
+    59→    59→  challenges: string[];
+    60→    60→  future: string[];
+    61→    61→  links: ProjectLink;
+    62→    62→}
+    63→    63→
+    64→    64→export const projects: Project[] = [
+    65→    65→  {
+    66→    66→    slug: "integrated-disaster-response",
+    67→    67→    title: "Integrated Disaster Reporting & Emergency Response System",
+    68→    68→    category: "Full-Stack",
+    69→    69→    badge: "Major Project",
+    70→    70→    shortDescription:
+    71→    71→      "A three-tier emergency coordination platform connecting citizens, field responders, and command administrators — GPS-tagged SOS reporting, live responder telemetry, NDMA SACHET alert sync, and an installable Progressive Web App built on Java 21 and Spring Boot.",
+    72→    72→    thumbnail:
+    73→    73→      "/images/projects/disaster/admin_live_operations_map_desktop_1440x900.png",
+    74→    74→    thumbnailAlt:
+    75→    75→      "Actual screenshot of the Disaster Response Mission Control dashboard showing a tactical India map radar with incidents, responders, warnings and shelters, emergency alert counters, and a two-factor-guarded broadcast terminal",
+    76→    76→    tags: ["Java 21", "Spring Boot 3.4", "MySQL", "Leaflet GIS", "PWA"],
+    77→    77→    stack: [
+    78→    78→      "Java 21",
+    79→    79→      "Spring Boot 3.4",
+    80→    80→      "MySQL 8.0",
+    81→    81→      "Spring Security",
+    82→    82→      "JWT",
+    83→    83→      "JavaScript",
+    84→    84→      "HTML",
+    85→    85→      "CSS",
+    86→    86→      "Leaflet GIS",
+    87→    87→      "OSRM",
+    88→    88→      "Docker",
+    89→    89→      "Maven",
+    90→    90→    ],
+    91→    91→    year: "To be added",
+    92→    92→    status: "Major Project",
+    93→    93→    overview:
+    94→    94→      "The Integrated Disaster Reporting and Emergency Response System is a unified full-stack web and Progressive Web Application built on Java 21, Spring Boot 3.4, MySQL 8.0, and Leaflet GIS. It connects three coordinated tiers — citizens who report and call for help, field responders who run rescue missions, and command administrators who orchestrate the operation — so that disaster reporting, live GPS tracking, official NDMA SACHET warnings, and task dispatch all flow through one platform instead of fragmented channels.",
+    95→    95→    problem:
+    96→    96→      "In a typical disaster, the communication chain breaks at every link. Trapped citizens struggle to share exact GPS coordinates or photo evidence with anyone who can act. Control rooms lack real-time visibility into responder proximity and workload, so dispatch becomes guesswork. Responders operate on static coordinates without live victim routing. And national meteorological warnings stay siloed from the people they are issued for — each gap costs minutes that matter.",
+    97→    97→    solution:
+    98→    98→      "A real-time coordination loop instead of disconnected tools: a dual-action Emergency SOS (audible siren plus locked GPS beacon), a smart dispatch engine matching incidents to responders by zone, proximity and duty status, continuous watchPosition() telemetry with OSRM turn-by-turn routing, and automated ingestion of the NDMA SACHET CAP feed so official warnings reach citizens the moment they are published.",
+    99→    99→    features: [
+   100→   100→      {
+   101→   101→        title: "Emergency SOS Reporting",
+   102→   102→        description:
+   103→   103→          "A dual-action distress signal — a loud Web Audio siren for drawing attention and a silent locked GPS beacon that transmits the sender's location for help.",
+   104→   104→      },
+   105→   105→      {
+   106→   106→        title: "GPS-Based Location Tracking",
+   107→   107→        description:
+   108→   108→          "Continuous watchPosition() streaming pins citizens and responders to the map, so every report and every unit carries accurate, live coordinates.",
+   109→   109→      },
+   110→   110→      {
+   111→   111→        title: "Photo & Video Evidence Submission",
+   112→   112→        description:
+   113→   113→          "Geotagged camera capture attaches photos and video to incident reports, giving dispatchers and responders visual ground truth before they arrive.",
+   114→   114→      },
+   115→   115→      {
+   116→   116→        title: "Real-Time Responder Tracking",
+   117→   117→        description:
+   118→   118→          "A live operations radar shows unit positions, speed, heading and battery state — citizens can watch their assigned responder approach on the safety map.",
+   119→   119→      },
+   120→   120→      {
+   121→   121→        title: "Smart Responder Assignment",
+   122→   122→        description:
+   123→   123→          "A proximity-aware dispatch engine matches each incident to the nearest suitable unit using zone specialisation, workload and duty status.",
+   124→   124→      },
+   125→   125→      {
+   126→   126→        title: "Centralized Administrator Dashboard",
+   127→   127→        description:
+   128→   128→          "A mission-control command center with the live sector radar, emergency broadcasts, responder task management, and incident telemetry in one screen.",
+   129→   129→      },
+   130→   130→      {
+   131→   131→        title: "NDMA SACHET Alert Integration",
+   132→   132→        description:
+   133→   133→          "A scheduled service ingests the NDMA SACHET CAP RSS feed every five minutes, cataloging official state-level warnings directly into the platform.",
+   134→   134→      },
+   135→   135→      {
+   136→   136→        title: "Role-Based Authentication",
+   137→   137→        description:
+   138→   138→          "Spring Security with JWT sessions separates citizen, responder, and admin capabilities, with a 6-digit step-up 2FA PIN guarding high-impact admin operations.",
+   139→   139→      },
+   140→   140→      {
+   141→   141→        title: "Progressive Web App Support",
+   142→   142→        description:
+   143→   143→          "An installable PWA with offline-ready survival guidance, so the portal launches fast and stays useful even on weak disaster-zone networks.",
+   144→   144→      },
+   145→   145→    ],
+   146→   146→    architecture: {
+   147→   147→      summary:
+   148→   148→        "Four coordinated tiers: multi-role PWA clients (citizen, responder, admin) talk over HTTPS to a Spring Security gateway with JWT and step-up 2FA; Java 21 / Spring Boot 3.4 services handle reporting, tracking, smart dispatch, and NDMA sync; MySQL 8.0 persists state while the NDMA SACHET RSS feed and the OSRM routing engine serve as external data sources.",
+   149→   149→      layers: [
+   150→   150→        {
+   151→   151→          name: "Client Tier",
+   152→   152→          role: "Multi-role PWA / web clients",
+   153→   153→          nodes: [
+   154→   154→            "Citizen Portal — SOS & reporting",
+   155→   155→            "Responder Console — live GPS telemetry",
+   156→   156→            "Admin Command Center — radar & 2FA",
+   157→   157→          ],
+   158→   158→        },
+   159→   159→        {
+   160→   160→          name: "Security Gateway",
+   161→   161→          role: "Spring Security · JWT · 2FA",
+   162→   162→          nodes: [
+   163→   163→            "Spring Security filter chain",
+   164→   164→            "JWT stateless sessions (HMAC-SHA-256)",
+   165→   165→            "6-digit step-up 2FA admin PIN",
+   166→   166→          ],
+   167→   167→        },
+   168→   168→        {
+   169→   169→          name: "Core Services",
+   170→   170→          role: "Spring Boot 3.4 · Java 21",
+   171→   171→          nodes: [
+   172→   172→            "CitizenReportService + spatial dedup",
+   173→   173→            "ResponderTrackingService + OSRM router",
+   174→   174→            "SmartAssignmentService proximity engine",
+   175→   175→            "NdmaSyncService scheduled CAP ingestion",
+   176→   176→          ],
+   177→   177→        },
+   178→   178→        {
+   179→   179→          name: "Data & External Feeds",
+   180→   180→          role: "MySQL 8.0 · NDMA · OSRM",
+   181→   181→          nodes: [
+   182→   182→            "MySQL 8.0 (HikariCP pool)",
+   183→   183→            "NDMA SACHET CAP RSS feed",
+   184→   184→            "OSRM routing engine",
+   185→   185→          ],
+   186→   186→        },
+   187→   187→      ],
+   188→   188→      flow: [
+   189→   189→        "A citizen transmits an SOS or files a geotagged report with photo/video evidence from the PWA.",
+   190→   190→        "Spring Security validates the JWT and the caller's role before any service is reached.",
+   191→   191→        "CitizenReportService stores the incident, deduplicating reports within a 150 m radius.",
+   192→   192→        "SmartAssignmentService matches the incident to nearby duty-active responders by zone and proximity.",
+   193→   193→        "ResponderTrackingService streams live GPS telemetry and OSRM turn-by-turn routes to the field unit.",
+   194→   194→        "NdmaSyncService ingests the NDMA SACHET CAP feed every five minutes so official warnings reach citizens.",
+   195→   195→      ],
+   196→   196→    },
+   197→   197→    // TO ADD YOUR INDIVIDUAL CONTRIBUTION: replace this placeholder array in
+   198→   198→    // src/data/projects.ts (search for "integrated-disaster-response"). The
+   199→   199→    // detail page renders each array item as one contribution bullet.
+   200→   200→    role: [
+   201→   201→      "Individual contribution — to be added. Edit this list in src/data/projects.ts to describe what you personally built on this project.",
+   202→   202→    ],
+   203→   203→    challenges: [
+   204→   204→      "Keeping the reporting flow usable on weak disaster-zone networks — the PWA must degrade gracefully when connectivity drops mid-report.",
+   205→   205→      "Making GPS telemetry trustworthy: accuracy, battery cost, and update cadence had to be balanced so live tracking stays honest without draining field devices.",
+   206→   206→      "Ingesting an external government CAP feed defensively — timeouts, schema surprises, and duplicates (handled with an O(1) in-memory key set) could never be allowed to stall the app.",
+   207→   207→      "Separating three very different user experiences — citizen, responder, admin — behind one role-aware security model without leaking capabilities across roles.",
+   208→   208→    ],
+   209→   209→    future: [
+   210→   210→      "AI-based disaster prediction to flag emerging risks before citizen reports spike.",
+   211→   211→      "Intelligent emergency classification that prioritises the incident queue automatically.",
+   212→   212→      "Multilingual voice reporting so citizens can file distress reports hands-free in their own language.",
+   213→   213→      "Satellite image analysis to cross-check ground reports with aerial imagery of affected areas.",
+   214→   214→      "Automated resource allocation that plans rescue-team and supply distribution from live incident density.",
+   215→   215→    ],
+   216→   216→    links: {
+   217→   217→      github:
+   218→   218→        "https://github.com/Matheeshkumar368/Integrated-Disaster-Reporting-and-Emergency-Response-System",
+   219→   219→    },
+   220→   220→  },
+   221→   221→  {
+   222→   222→    slug: "ai-wellnessvision",
+   223→   223→    title: "AI WellnessVision",
+   224→   224→    category: "AI",
+   225→   225→    shortDescription:
+   226→   226→      "An AI-powered preventive healthcare platform combining Computer Vision, Deep Learning, and Conversational AI to provide preliminary wellness insights — with multilingual support and rural, limited-connectivity accessibility.",
+   227→   227→    thumbnail: "/images/projects/ai-wellnessvision.png",
+   228→   228→    thumbnailAlt:
+   229→   229→      "Abstract illustration of an AI wellness dashboard with a scan frame analysing a face profile, a heartbeat pulse, a leaf motif and a chat bubble in violet and cyan gradients",
+   230→   230→    tags: ["Artificial Intelligence", "Healthcare", "Computer Vision", "Full Stack"],
+   231→   231→    stack: ["React.js", "Python", "FastAPI", "PyTorch", "TensorFlow", "PostgreSQL", "Redis", "Grad-CAM", "JWT"],
+   232→   232→    year: "To be added",
+   233→   233→    status: "Academic / Personal Project",
+   234→   234→    overview:
+   235→   235→      "AI WellnessVision is an AI-powered preventive healthcare platform that integrates Computer Vision, Deep Learning, Image Recognition, and Conversational AI. It provides preliminary wellness insights through AI skin analysis, AI eye analysis, diet and nutrition analysis, emotion recognition, and an AI-powered conversational health assistant — all surfaced on a health analytics dashboard with multilingual support (English, Tamil, Malayalam, Kannada, Telugu, Hindi) and accessibility for rural, limited-connectivity environments.",
+   236→   236→    problem:
+   237→   237→      "Preventive healthcare is unevenly accessible. Specialist consultations can be scarce, distant, or slow to reach — especially in rural and underserved communities. Language barriers exclude many people from digital health tools, and limited internet connectivity rules out cloud-dependent platforms precisely where they are needed most. The result: early, preventable signals go unnoticed until they become serious.",
+   238→   238→    solution:
+   239→   239→      "A full-stack platform that brings preliminary AI-driven wellness insights to the user: image-based analyses for skin, eyes, and nutrition; emotion recognition; and a conversational AI health assistant that makes the results understandable in six Indian languages. Explainability (Grad-CAM) keeps the AI transparent, while caching and offline-friendly design keep the platform usable in low-connectivity settings — positioning AI as an accessible first step, not a replacement for professional care.",
+   240→   240→    features: [
+   241→   241→      {
+   242→   242→        title: "AI Skin Analysis",
+   243→   243→        description:
+   244→   244→          "Computer-vision analysis of skin images that surfaces preliminary wellness insights, with Grad-CAM explaining what the model focused on.",
+   245→   245→      },
+   246→   246→      {
+   247→   247→        title: "AI Eye Analysis",
+   248→   248→        description:
+   249→   249→          "Image recognition applied to eye imagery to flag preliminary wellness indicators for the user to review and act on.",
+   250→   250→      },
+   251→   251→      {
+   252→   252→        title: "Diet & Nutrition Analysis",
+   253→   253→        description:
+   254→   254→          "AI-assisted dietary analysis that helps users understand their nutrition patterns and make informed everyday choices.",
+   255→   255→      },
+   256→   256→      {
+   257→   257→        title: "Emotion Recognition",
+   258→   258→        description:
+   259→   259→          "Deep-learning based emotion recognition that adds emotional-wellbeing context to the platform's insights.",
+   260→   260→      },
+   261→   261→      {
+   262→   262→        title: "AI Wellness Assistant",
+   263→   263→        description:
+   264→   264→          "A conversational health assistant that discusses results, answers questions, and guides next steps in the user's language.",
+   265→   265→      },
+   266→   266→      {
+   267→   267→        title: "Health Analytics Dashboard",
+   268→   268→        description:
+   269→   269→          "A dashboard that consolidates analyses into longitudinal, easy-to-read wellness trends over time.",
+   270→   270→      },
+   271→   271→      {
+   272→   272→        title: "Multilingual Support",
+   273→   273→        description:
+   274→   274→          "English, Tamil, Malayalam, Kannada, Telugu, and Hindi — so language is never a barrier to understanding one's own health data.",
+   275→   275→      },
+   276→   276→      {
+   277→   277→        title: "Rural & Limited-Connectivity Access",
+   278→   278→        description:
+   279→   279→          "Caching and offline-friendly design keep the platform responsive where internet access is unreliable.",
+   280→   280→      },
+   281→   281→    ],
+   282→   282→    architecture: {
+   283→   283→      summary:
+   284→   284→        "A five-stage pipeline: a React front end captures images and conversations; a JWT-secured FastAPI backend orchestrates requests; PyTorch/TensorFlow models run vision and language inference with Grad-CAM explainability; PostgreSQL and Redis persist results and hot data; and the analytics layer turns it all into readable wellness trends.",
+   285→   285→      layers: [
+   286→   286→        {
+   287→   287→          name: "Presentation Layer",
+   288→   288→          role: "React.js front end",
+   289→   289→          nodes: [
+   290→   290→            "Capture & Upload UI",
+   291→   291→            "Conversational Chat",
+   292→   292→            "Analytics Dashboard",
+   293→   293→            "Multilingual Interface",
+   294→   294→          ],
+   295→   295→        },
+   296→   296→        {
+   297→   297→          name: "API Layer",
+   298→   298→          role: "Python · FastAPI · JWT",
+   299→   299→          nodes: [
+   300→   300→            "Auth & Sessions (JWT)",
+   301→   301→            "Request Orchestration",
+   302→   302→            "Inference Job Queue",
+   303→   303→            "Response Assembly",
+   304→   304→          ],
+   305→   305→        },
+   306→   306→        {
+   307→   307→          name: "AI/ML Layer",
+   308→   308→          role: "PyTorch · TensorFlow",
+   309→   309→          nodes: [
+   310→   310→            "Skin & Eye Vision Models",
+   311→   311→            "Diet Analysis",
+   312→   312→            "Emotion Recognition",
+   313→   313→            "Conversational AI Engine",
+   314→   314→            "Grad-CAM Explainability",
+   315→   315→          ],
+   316→   316→        },
+   317→   317→        {
+   318→   318→          name: "Data Layer",
+   319→   319→          role: "PostgreSQL · Redis",
+   320→   320→          nodes: [
+   321→   321→            "User & Analysis Records",
+   322→   322→            "Conversation History",
+   323→   323→            "Model Cache (Redis)",
+   324→   324→            "Session Store",
+   325→   325→          ],
+   326→   326→        },
+   327→   327→        {
+   328→   328→          name: "Insight Layer",
+   329→   329→          role: "Results & analytics",
+   330→   330→          nodes: [
+   331→   331→            "Wellness Trends",
+   332→   332→            "Report Generation",
+   333→   333→            "Multilingual Insights",
+   334→   334→          ],
+   335→   335→        },
+   336→   336→      ],
+   337→   337→      flow: [
+   338→   338→        "The user captures or uploads an image and starts a conversation in their preferred language.",
+   339→   339→        "The React front end sends the request to the FastAPI backend over a JWT-authenticated session.",
+   340→   340→        "The backend queues and routes inference to the relevant PyTorch / TensorFlow model.",
+   341→   341→        "Grad-CAM generates visual explanations alongside each vision-model prediction.",
+   342→   342→        "Results and conversation context are persisted in PostgreSQL, with Redis serving hot data and cache.",
+   343→   343→        "The analytics layer and conversational assistant turn results into multilingual, actionable insights.",
+   344→   344→      ],
+   345→   345→    },
+   346→   346→    role: [
+   347→   347→      "Designed and built the end-to-end platform — React front end, FastAPI backend, and the AI/ML inference pipeline.",
+   348→   348→      "Integrated Computer Vision and Deep Learning models for skin, eye, diet, and emotion analysis, with Grad-CAM explainability.",
+   349→   349→      "Built the conversational health assistant, multilingual support, and limited-connectivity accessibility layer.",
+   350→   350→    ],
+   351→   351→    challenges: [
+   352→   352→      "Bridging structured computer-vision outputs into natural, conversational explanations a non-clinical user can act on.",
+   353→   353→      "Making Grad-CAM explanations genuinely understandable — turning model attention maps into user trust rather than noise.",
+   354→   354→      "Delivering consistent multilingual wellness guidance across six languages without losing nuance.",
+   355→   355→      "Designing for rural, limited-connectivity use: caching strategies and graceful degradation when the network drops.",
+   356→   356→    ],
+   357→   357→    future: [
+   358→   358→      "Wearable device integration for continuous, passive health signals.",
+   359→   359→      "Improved offline inference so core analyses work without any connectivity.",
+   360→   360→      "Expanded and more diverse datasets to improve model generalisation.",
+   361→   361→      "Referral pathways that connect users to healthcare professionals when needed.",
+   362→   362→    ],
+   363→   363→    links: {},
+   364→   364→  },
+   365→   365→  {
+   366→   366→    slug: "smart-rescue",
+   367→   367→    title: "Smart Rescue Coordination Platform",
+   368→   368→    category: "Full-Stack",
+   369→   369→    shortDescription:
+   370→   370→      "A JavaScript-based disaster response platform designed to support emergency assistance through SOS alerts, multilingual accessibility, emergency notifications, and rescue coordination.",
+   371→   371→    thumbnail: "/images/projects/smart-rescue.png",
+   372→   372→    thumbnailAlt:
+   373→   373→      "Abstract illustration of an emergency coordination network with connected location pins and alert signals",
+   374→   374→    tags: ["JavaScript", "SOS Alerts", "Emergency Notifications", "Multilingual", "Rescue Coordination"],
+   375→   375→    stack: ["JavaScript"],
+   376→   376→    year: "To be added",
+   377→   377→    status: "Academic / Personal Project",
+   378→   378→    overview:
+   379→   379→      "Smart Rescue Coordination Platform is a JavaScript-based disaster response platform built to support emergency assistance when it matters most. It brings SOS alerts, emergency notifications, multilingual accessibility, and rescue coordination together into one focused experience — so that asking for help and organising a response becomes faster and clearer.",
+   380→   380→    problem:
+   381→   381→      "During disasters and emergencies, people who need help often struggle to reach the right responders quickly. Communication is fragmented across channels, language barriers make it harder for affected people to raise an alert, and coordinating rescue efforts between multiple people and locations becomes slow and error-prone — precisely when every second counts.",
+   382→   382→    solution:
+   383→   383→      "A single, accessible coordination platform built with JavaScript: anyone in distress can raise an SOS alert through a simple flow, emergency notifications keep everyone involved informed, and rescue coordination tools help helpers organise their response. Multilingual accessibility ensures that language is never a barrier between a person and the help they need.",
+   384→   384→    features: [
+   385→   385→      {
+   386→   386→        title: "SOS Alerts",
+   387→   387→        description:
+   388→   388→          "A streamlined alert flow that lets a person in an emergency signal for help quickly, without navigating complicated screens.",
+   389→   389→      },
+   390→   390→      {
+   391→   391→        title: "Emergency Notifications",
+   392→   392→        description:
+   393→   393→          "Timely notifications keep responders and people involved aware of new alerts, updates, and coordination activity.",
+   394→   394→      },
+   395→   395→      {
+   396→   396→        title: "Rescue Coordination",
+   397→   397→        description:
+   398→   398→          "Tools that help organise rescue efforts, so assistance can be planned, shared, and tracked among responders.",
+   399→   399→      },
+   400→   400→      {
+   401→   401→        title: "Multilingual Accessibility",
+   402→   402→        description:
+   403→   403→          "Support for multiple languages, making the platform usable by people from different linguistic backgrounds in a crisis.",
+   404→   404→      },
+   405→   405→    ],
+   406→   406→    architecture: {
+   407→   407→      summary:
+   408→   408→        "The platform follows a three-tier JavaScript architecture: a lightweight client where people raise and follow alerts, an application layer that validates, classifies and dispatches them, and a data layer that keeps every alert and coordination status consistent for everyone involved.",
+   409→   409→      layers: [
+   410→   410→        {
+   411→   411→          name: "Client Layer",
+   412→   412→          role: "What people use in an emergency",
+   413→   413→          nodes: [
+   414→   414→            "SOS Alert Flow",
+   415→   415→            "Multilingual Interface",
+   416→   416→            "Notification Center",
+   417→   417→            "Coordination Dashboard",
+   418→   418→          ],
+   419→   419→        },
+   420→   420→        {
+   421→   421→          name: "Application Layer",
+   422→   422→          role: "Alerting & coordination logic",
+   423→   423→          nodes: [
+   424→   424→            "SOS Validation",
+   425→   425→            "Urgency Classification",
+   426→   426→            "Notification Dispatch",
+   427→   427→            "Responder Assignment",
+   428→   428→            "Status Tracking",
+   429→   429→          ],
+   430→   430→        },
+   431→   431→        {
+   432→   432→          name: "Data Layer",
+   433→   433→          role: "State for alerts, people & responses",
+   434→   434→          nodes: [
+   435→   435→            "Alert Records",
+   436→   436→            "User & Language Profiles",
+   437→   437→            "Response Status",
+   438→   438→            "Notification Queue",
+   439→   439→          ],
+   440→   440→        },
+   441→   441→      ],
+   442→   442→      flow: [
+   443→   443→        "A person in distress raises an SOS through the guided alert flow.",
+   444→   444→        "The request is validated and stored together with the sender's language preference.",
+   445→   445→        "The alert is classified by urgency so critical cases surface first.",
+   446→   446→        "Emergency notifications fan out to available responders.",
+   447→   447→        "Responders coordinate, assign and update the rescue status.",
+   448→   448→        "Live status keeps every party informed until the alert is resolved.",
+   449→   449→      ],
+   450→   450→    },
+   451→   451→    role: [
+   452→   452→      "Designed and developed the platform's core emergency assistance flows — SOS alerts, emergency notifications, multilingual access, and rescue coordination.",
+   453→   453→      "Built the platform using JavaScript with a focus on simplicity and speed under high-pressure scenarios.",
+   454→   454→    ],
+   455→   455→    challenges: [
+   456→   456→      "Designing alert flows that stay simple and fast for users acting under stress and time pressure.",
+   457→   457→      "Supporting multiple languages without complicating the core emergency interface.",
+   458→   458→      "Keeping emergency notifications clear and reliable so that critical information is never lost in noise.",
+   459→   459→    ],
+   460→   460→    future: [
+   461→   461→      "Location-aware rescue coordination to route help more precisely.",
+   462→   462→      "Offline-friendly access for low-connectivity disaster zones.",
+   463→   463→      "Integration pathways with official emergency services and helplines.",
+   464→   464→    ],
+   465→   465→    links: {},
+   466→   466→  },
+   467→   467→  {
+   468→   468→    slug: "paz-ai-anxiety-assistant",
+   469→   469→    title: "Paz — AI Anxiety Assistant",
+   470→   470→    category: "AI",
+   471→   471→    shortDescription:
+   472→   472→      "An AI Anxiety Assistant platform designed with a responsive interface, multilingual support, and improved accessibility.",
+   473→   473→    thumbnail: "/images/projects/paz-ai.png",
+   474→   474→    thumbnailAlt:
+   475→   475→      "Abstract illustration of a calm AI companion surrounded by soft chat bubbles and supportive shapes",
+   476→   476→    tags: ["AI", "Mental Wellness", "Multilingual", "Responsive Design", "Accessibility"],
+   477→   477→    stack: ["AI", "Responsive Web"],
+   478→   478→    year: "To be added",
+   479→   479→    status: "Academic / Personal Project",
+   480→   480→    overview:
+   481→   481→      "Paz is an AI Anxiety Assistant designed to be a calm, supportive companion for people dealing with anxiety. It combines an AI-assisted experience with a responsive interface, multilingual support, and improved accessibility — so that reaching for support feels approachable, on any device, in the language a person is comfortable with.",
+   482→   482→    problem:
+   483→   483→      "Anxiety is deeply personal, and support isn't always available at the moment it's needed. Many existing tools are difficult to use, available in only one language, or inaccessible to people with different abilities and devices — exactly when simplicity, comfort, and inclusiveness matter the most.",
+   484→   484→    solution:
+   485→   485→      "A responsive, multilingual AI assistant built with accessibility at its core: a calming, easy-to-use interface that adapts to any screen size and supports multiple languages, making AI-assisted anxiety support approachable for a wider range of people.",
+   486→   486→    features: [
+   487→   487→      {
+   488→   488→        title: "AI-Assisted Support",
+   489→   489→        description:
+   490→   490→          "An AI-driven assistant experience designed to respond calmly and helpfully to people experiencing anxiety.",
+   491→   491→      },
+   492→   492→      {
+   493→   493→        title: "Responsive Interface",
+   494→   494→        description:
+   495→   495→          "A layout that adapts smoothly across phones, tablets, and desktops, so support is reachable from any device.",
+   496→   496→      },
+   497→   497→      {
+   498→   498→        title: "Multilingual Support",
+   499→   499→        description:
+   500→   500→          "Multiple language support lowers the barrier for users who are more comfortable expressing themselves in their own language.",
+   501→   501→      },
+   502→   502→      {
+   503→   503→        title: "Improved Accessibility",
+   504→   504→        description:
+   505→   505→          "Inclusive design decisions that make the platform easier to use for people with diverse needs.",
+   506→   506→      },
+   507→   507→    ],
+   508→   508→    architecture: {
+   509→   509→      summary:
+   510→   510→        "Paz is structured as a calm pipeline: an accessible, multilingual front end where conversations happen; an AI service layer that shapes supportive responses under strict guardrails; and a data layer that preserves session context, language, and preferences.",
+   511→   511→      layers: [
+   512→   512→        {
+   513→   513→          name: "Experience Layer",
+   514→   514→          role: "Where conversations happen",
+   515→   515→          nodes: [
+   516→   516→            "Conversational Chat UI",
+   517→   517→            "Responsive Layouts",
+   518→   518→            "Multilingual Interface",
+   519→   519→            "Accessible Components",
+   520→   520→          ],
+   521→   521→        },
+   522→   522→        {
+   523→   523→          name: "AI Service Layer",
+   524→   524→          role: "Supportive, guard-railed intelligence",
+   525→   525→          nodes: [
+   526→   526→            "Conversational AI Engine",
+   527→   527→            "Response Guardrails",
+   528→   528→            "Sentiment Awareness",
+   529→   529→            "Supportive Technique Library",
+   530→   530→          ],
+   531→   531→        },
+   532→   532→        {
+   533→   533→          name: "Data Layer",
+   534→   534→          role: "Context, preferences & resources",
+   535→   535→          nodes: [
+   536→   536→            "Session Context",
+   537→   537→            "User Preferences",
+   538→   538→            "Language Packs",
+   539→   539→            "Wellbeing Resources",
+   540→   540→          ],
+   541→   541→        },
+   542→   542→      ],
+   543→   543→      flow: [
+   544→   544→        "The user opens a conversation in the language they are most comfortable with.",
+   545→   545→        "Each message is analysed for context and emotional tone.",
+   546→   546→        "The AI engine composes a calm, supportive, non-clinical reply.",
+   547→   547→        "Response guardrails keep the guidance safe and consistent.",
+   548→   548→        "Session context is preserved so the conversation stays coherent over time.",
+   549→   549→      ],
+   550→   550→    },
+   551→   551→    role: [
+   552→   552→      "Designed and built the responsive, accessible interface of the assistant platform.",
+   553→   553→      "Integrated the AI-assisted experience with multilingual support and accessibility improvements.",
+   554→   554→    ],
+   555→   555→    challenges: [
+   556→   556→      "Designing an interface that feels calm and supportive rather than clinical or overwhelming.",
+   557→   557→      "Balancing AI-driven interaction with clarity, simplicity, and user comfort.",
+   558→   558→      "Learning how accessibility and multilingual requirements reshape everyday UI decisions.",
+   559→   559→    ],
+   560→   560→    future: [
+   561→   561→      "Guided breathing and grounding exercises within the assistant.",
+   562→   562→      "Anonymous journaling and mood reflection features.",
+   563→   563→      "Clear human escalation paths for users in crisis situations.",
+   564→   564→    ],
+   565→   565→    links: {},
+   566→   566→  },
+   567→   567→];
+   568→   568→
+   569→   569→export const projectCategories = ["All", "AI", "Full-Stack"] as const;
+   570→   570→export type ProjectCategory = (typeof projectCategories)[number];
+   571→   571→
+   572→   572→export function getProject(slug: string): Project | undefined {
+   573→   573→  return projects.find((p) => p.slug === slug);
+   574→   574→}
+   575→   575→
+   576→   576→export function getNextProject(slug: string): Project | undefined {
+   577→   577→  const idx = projects.findIndex((p) => p.slug === slug);
+   578→   578→  if (idx === -1) return undefined;
+   579→   579→  return projects[(idx + 1) % projects.length];
+   580→   580→}
+   581→   581→
