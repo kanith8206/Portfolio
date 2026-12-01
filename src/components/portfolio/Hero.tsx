@@ -17,7 +17,7 @@ import {
 import type { MouseEvent } from "react";
 import { useEffect, useState } from "react";
 import { heroIntro, profile } from "@/data/profile";
-import LightTunnel from "@/components/reactbits/LightTunnel";
+import LineSpiral from "@/components/reactbits/LineSpiral";
 import { useRouter } from "@/hooks/use-hash-router";
 import { INTRO_DONE_EVENT } from "./SignatureLoader";
 
@@ -28,13 +28,13 @@ export function Hero() {
   const reduce = useReducedMotion();
 
   /*
-   * Light tunnel — blooms out of the center only after the signature
+   * Line spiral — blooms out of the center only after the signature
    * entry has lifted away (it listens for the intro-done broadcast, so
    * on repeat visits within the session it appears immediately).
    */
-  const [tunnelOn, setTunnelOn] = useState(false);
+  const [spiralOn, setSpiralOn] = useState(false);
   useEffect(() => {
-    const onIntroDone = () => setTunnelOn(true);
+    const onIntroDone = () => setSpiralOn(true);
     window.addEventListener(INTRO_DONE_EVENT, onIntroDone);
     return () => window.removeEventListener(INTRO_DONE_EVENT, onIntroDone);
   }, []);
@@ -69,8 +69,8 @@ export function Hero() {
         className="pointer-events-none absolute bottom-[-20%] left-[-8%] h-[420px] w-[420px] rounded-full bg-amber-200/30 blur-[120px]"
       />
 
-      {/* Light tunnel — violet ink fibres blooming after the signature entry */}
-      {tunnelOn && !reduce && (
+      {/* Line spiral — black-and-white ink strands blooming after the signature entry */}
+      {spiralOn && !reduce && (
         <motion.div
           aria-hidden="true"
           initial={{ opacity: 0 }}
@@ -78,29 +78,36 @@ export function Hero() {
           transition={{ duration: 1.6, ease: "easeOut" }}
           className="pointer-events-none absolute inset-0"
         >
-          <LightTunnel
+          <LineSpiral
             lightMode
-            cableColor="#5b21b6"
-            pulseColor="#7c3aed"
-            tunnelColor="#7c3aed"
-            tunnelOpacity={0.07}
-            speed={0.08}
-            pulseSpeed={1.1}
-            pulseDensity={0.32}
-            pulseLength={0.3}
-            cableCount={64}
-            thickness={0.3}
-            waviness={0.22}
-            sway={0.35}
-            bend={0.35}
-            fadeNear={0.62}
+            colors={["#faf9f7", "#a8a29e", "#44403c"]}
+            lines={5}
+            layers={3}
+            twist={1}
+            direction="clockwise"
+            speed={0.9}
+            spin={0.2}
+            streaks={0.6}
+            glow={0.6}
+            mouseInteraction
+            clickBurst
+            colorSpread={1}
+            colorSpeed={0.15}
+            thickness={1}
+            warp={0.5}
+            depth={1}
+            blur={0.35}
+            grain={0.05}
+            fade={0.15}
+            variation={0}
             opacity={0.55}
-            mouseStrength={0.12}
+            intro
+            mouseStrength={1}
           />
         </motion.div>
       )}
 
-      {/* Blend the tunnel ink softly into the section below */}
+      {/* Blend the spiral ink softly into the section below */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background"

@@ -1,0 +1,994 @@
+     1→import LineSpiral from './LineSpiral';
+     2→
+     3→<div style={{ width: '100%', height: '600px', position: 'relative' }}>
+     4→  <LineSpiral
+     5→    colors={["#f2f5ff","#7fb2ff","#2f6bff"]}
+     6→    lines={5}
+     7→    layers={3}
+     8→    twist={1}
+     9→    speed={1}
+    10→    spin={0.2}
+    11→    streaks={0.6}
+    12→    glow={0.6}
+    13→    mouseInteraction
+    14→    clickBurst
+    15→    colorSpread={1}
+    16→    colorSpeed={0.15}
+    17→    direction="clockwise"
+    18→    thickness={1}
+    19→    warp={0.5}
+    20→    depth={1}
+    21→    blur={0.35}
+    22→    brightness={1}
+    23→    grain={0}
+    24→    fade={0}
+    25→    variation={0}
+    26→    opacity={1}
+    27→    intro
+    28→    mouseStrength={1}
+    29→    lightMode={false}
+    30→/>
+    31→</div>
+    32→Expand Snippet
+    33→Code
+    34→
+    35→JS
+    36→
+    37→CSS
+    38→
+    39→'use client';
+    40→
+    41→import { useEffect, useRef, useState } from 'react';
+    42→
+    43→import './LineSpiral.css';
+    44→
+    45→const MAX_COLORS = 8;
+    46→const MAX_PULSES = 3;
+    47→const MAX_LAYERS = 4;
+    48→const MAX_RENDER_DIM = 2400;
+    49→const BLOOM_LEVELS = 4;
+    50→const INTRO_SECONDS = 2.4;
+    51→const PULSE_SECONDS = 2.2;
+    52→const DEFAULT_COLORS = ['#f2f5ff', '#7fb2ff', '#2f6bff'];
+    53→
+    54→const VERTEX = `#version 300 es
+    55→void main() {
+    56→  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    57→  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    58→}`;
+    59→
+    60→const SCENE = `#version 300 es
+    61→precision highp float;
+    62→uniform vec2 uRes;
+    63→uniform vec2 uLook;
+    64→uniform float uFocal;
+    65→uniform float uTravel;
+    66→uniform float uSpin;
+    67→uniform float uTwist;
+    68→uniform float uLines;
+    69→uniform float uLayers;
+    70→uniform float uWidth;
+    71→uniform float uWarp;
+    72→uniform float uWave;
+    73→uniform float uReach;
+    74→uniform float uBlur;
+    75→uniform float uSpread;
+    76→uniform float uHue;
+    77→uniform float uStreaks;
+    78→uniform float uStreakPhase;
+    79→uniform float uSeed;
+    80→uniform vec3 uColors[${MAX_COLORS}];
+    81→uniform float uColorCount;
+    82→uniform vec4 uPulses[${MAX_PULSES}];
+    83→uniform vec4 uCursor;
+    84→uniform vec2 uDrag;
+    85→uniform float uIntro;
+    86→uniform float uIntroHead;
+    87→out vec4 outColor;
+    88→
+    89→const float TAU = 6.28318530718;
+    90→
+    91→vec3 tint(float t) {
+    92→  float x = fract(t) * uColorCount;
+    93→  float i = floor(x);
+    94→  float f = x - i;
+    95→  f = f * f * (3.0 - 2.0 * f);
+    96→  int a = int(i);
+    97→  int b = int(mod(i + 1.0, uColorCount));
+    98→  return mix(uColors[a], uColors[b], f);
+    99→}
+   100→
+   101→float hash(float n) {
+   102→  return fract(sin(n * 12.9898 + uSeed * 78.233) * 43758.5453);
+   103→}
+   104→
+   105→vec3 strand(float k, float d, float layer, float depth, float halfWidth, float edge, float lz) {
+   106→  float id = mod(k, uLines) + layer * 13.0;
+   107→  float h1 = hash(id);
+   108→  float h2 = hash(id + 41.0);
+   109→  halfWidth *= 0.7 + 0.6 * hash(id + 7.0);
+   110→  float w = max(halfWidth, edge * 0.5);
+   111→  float t = clamp((w + edge - d) / (2.0 * edge), 0.0, 1.0);
+   112→  float body = t * t * (3.0 - 2.0 * t) * min(1.0, halfWidth / w);
+   113→  if (body <= 0.0) return vec3(0.0);
+   114→  body *= 1.0 - 0.35 * smoothstep(0.0, w + edge, d);
+   115→  float world = depth + uTravel;
+   116→  float band = pow(0.5 + 0.5 * sin(world * 1.1 + h1 * TAU + uStreakPhase), 6.0);
+   117→  float streak = mix(1.0, 0.3 + 2.6 * band, uStreaks);
+   118→  float strength = 0.35 + 0.65 * h2;
+   119→  float front = uIntro - h1 * 0.4;
+   120→  float reveal = smoothstep(front - 0.3, front, lz);
+   121→  float head = exp(-pow((lz - front) / 0.12, 2.0)) * uIntroHead;
+   122→  vec3 tone = tint(world * 0.06 * uSpread + uHue + h1 * 0.12);
+   123→  return tone * body * (strength * streak * reveal + head * 2.5);
+   124→}
+   125→
+   126→float pulses(float lz) {
+   127→  float lift = 0.0;
+   128→  for (int k = 0; k < ${MAX_PULSES}; k++) {
+   129→    vec4 pulse = uPulses[k];
+   130→    if (pulse.w <= 0.0) continue;
+   131→    float band = lz - pulse.x;
+   132→    lift += pulse.y * exp(-band * band / 0.05);
+   133→  }
+   134→  return lift;
+   135→}
+   136→
+   137→void main() {
+   138→  float px = 1.0 / uRes.y;
+   139→  vec2 screen = (gl_FragCoord.xy - 0.5 * uRes) * px;
+   140→  vec2 toCursor = screen - uCursor.xy;
+   141→  float spot = dot(toCursor, toCursor);
+   142→  float near = exp(-spot / 0.04);
+   143→  vec2 uv = screen - toCursor * uCursor.w * near - uDrag * exp(-spot / 0.08) - uLook;
+   144→  float r = max(length(uv), 1e-3);
+   145→  float angle = atan(uv.y, uv.x);
+   146→  float lr = log(r);
+   147→  float wave = uWarp * (0.55 * sin(lr * 1.9 + uWave) + 0.3 * sin(lr * 3.7 - uWave * 1.37 + 2.1));
+   148→  float slope = uWarp * (1.045 * cos(lr * 1.9 + uWave) + 1.11 * cos(lr * 3.7 - uWave * 1.37 + 2.1));
+   149→  float cursor = 1.0 + uCursor.z * near;
+   150→  vec3 light = vec3(0.0);
+   151→  for (int i = 0; i < ${MAX_LAYERS}; i++) {
+   152→    float layer = float(i);
+   153→    if (layer >= uLayers) break;
+   154→    float share = layer / max(uLayers - 1.0, 1.0);
+   155→    float radius = pow(1.8, layer);
+   156→    float depth = radius * uFocal / r;
+   157→    float far = 1.0 - smoothstep(uReach * 0.12, uReach, depth);
+   158→    if (far <= 0.0) continue;
+   159→    float lz = log(depth);
+   160→    float twist = uTwist * mix(1.0, 1.3, share);
+   161→    float bend = slope - twist;
+   162→    float gap = r * TAU / (uLines * sqrt(1.0 + bend * bend)) / px;
+   163→    float dense = smoothstep(2.5, 7.0, gap);
+   164→    float spin = uSpin * mix(1.0, 0.5, share) + hash(layer + 91.0) * TAU;
+   165→    float phase = (angle - twist * lz - spin - wave) * uLines / TAU;
+   166→    float nearest = floor(phase + 0.5);
+   167→    float offset = phase - nearest;
+   168→    float halfWidth = uWidth * r / radius / px;
+   169→    float soft = uBlur * 0.016 * max(log(1.6 / depth), 0.0) / px;
+   170→    float edge = sqrt(soft * soft + 0.36);
+   171→    float lift = pulses(lz);
+   172→    float weight = far * dense * mix(1.0, 0.55, share) * cursor;
+   173→    vec3 lit = strand(nearest, abs(offset) * gap, layer, depth, halfWidth, edge, lz);
+   174→    lit += strand(nearest + sign(offset), (1.0 - abs(offset)) * gap, layer, depth, halfWidth, edge, lz);
+   175→    light += (lit * (1.0 + lift) + vec3(dot(lit, vec3(0.3333))) * lift * 0.8) * weight;
+   176→  }
+   177→  outColor = vec4(light, 1.0);
+   178→}`;
+   179→
+   180→const DOWN = `#version 300 es
+   181→precision highp float;
+   182→uniform sampler2D uSource;
+   183→uniform vec2 uTexel;
+   184→uniform float uExposure;
+   185→out vec4 outColor;
+   186→vec3 pick(vec2 at) {
+   187→  vec3 c = texture(uSource, at).rgb * uExposure;
+   188→  float peak = max(max(c.r, c.g), c.b);
+   189→  return c * smoothstep(0.3, 1.4, peak);
+   190→}
+   191→void main() {
+   192→  vec2 uv = gl_FragCoord.xy * 2.0 * uTexel;
+   193→  vec3 c = pick(uv + vec2(-0.5, -0.5) * uTexel);
+   194→  c += pick(uv + vec2(0.5, -0.5) * uTexel);
+   195→  c += pick(uv + vec2(-0.5, 0.5) * uTexel);
+   196→  c += pick(uv + vec2(0.5, 0.5) * uTexel);
+   197→  outColor = vec4(c * 0.25, 1.0);
+   198→}`;
+   199→
+   200→const SHRINK = `#version 300 es
+   201→precision highp float;
+   202→uniform sampler2D uSource;
+   203→uniform vec2 uTexel;
+   204→out vec4 outColor;
+   205→void main() {
+   206→  vec2 uv = gl_FragCoord.xy * 2.0 * uTexel;
+   207→  vec3 c = texture(uSource, uv + vec2(-0.5, -0.5) * uTexel).rgb;
+   208→  c += texture(uSource, uv + vec2(0.5, -0.5) * uTexel).rgb;
+   209→  c += texture(uSource, uv + vec2(-0.5, 0.5) * uTexel).rgb;
+   210→  c += texture(uSource, uv + vec2(0.5, 0.5) * uTexel).rgb;
+   211→  outColor = vec4(c * 0.25, 1.0);
+   212→}`;
+   213→
+   214→const BLUR = `#version 300 es
+   215→precision highp float;
+   216→uniform sampler2D uSource;
+   217→uniform vec2 uStep;
+   218→uniform vec2 uSize;
+   219→out vec4 outColor;
+   220→void main() {
+   221→  vec2 uv = gl_FragCoord.xy / uSize;
+   222→  vec3 c = texture(uSource, uv).rgb * 0.2270270;
+   223→  c += texture(uSource, uv + uStep * 1.3846154).rgb * 0.3162162;
+   224→  c += texture(uSource, uv - uStep * 1.3846154).rgb * 0.3162162;
+   225→  c += texture(uSource, uv + uStep * 3.2307692).rgb * 0.0702703;
+   226→  c += texture(uSource, uv - uStep * 3.2307692).rgb * 0.0702703;
+   227→  outColor = vec4(c, 1.0);
+   228→}`;
+   229→
+   230→const UP = `#version 300 es
+   231→precision highp float;
+   232→uniform sampler2D uSource;
+   233→uniform sampler2D uBase;
+   234→uniform vec2 uSize;
+   235→out vec4 outColor;
+   236→void main() {
+   237→  vec2 uv = gl_FragCoord.xy / uSize;
+   238→  outColor = vec4(texture(uBase, uv).rgb + texture(uSource, uv).rgb, 1.0);
+   239→}`;
+   240→
+   241→const COMPOSITE = `#version 300 es
+   242→precision highp float;
+   243→uniform sampler2D uScene;
+   244→uniform sampler2D uBloom;
+   245→uniform vec2 uRes;
+   246→uniform float uExposure;
+   247→uniform float uGlow;
+   248→uniform float uGrain;
+   249→uniform float uFade;
+   250→uniform float uFrame;
+   251→uniform float uLightMode;
+   252→uniform float uOpacity;
+   253→out vec4 outColor;
+   254→
+   255→float h31(vec3 p) {
+   256→  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+   257→  p += dot(p, p.yxz + 33.33);
+   258→  return fract((p.x + p.y) * p.z);
+   259→}
+   260→
+   261→float feather(float x, float w) {
+   262→  if (w <= 0.0) return 1.0;
+   263→  float t = clamp(min(x, 1.0 - x) / w, 0.0, 1.0);
+   264→  return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+   265→}
+   266→
+   267→void main() {
+   268→  vec2 uv = gl_FragCoord.xy / uRes;
+   269→  vec3 c = texture(uScene, uv).rgb * uExposure + texture(uBloom, uv).rgb * uGlow;
+   270→  vec3 col = 1.0 - exp(-c);
+   271→  col *= feather(uv.x, uFade * 0.34) * feather(uv.y, uFade * 0.44);
+   272→  float top = max(max(col.r, col.g), col.b);
+   273→  float noise = h31(vec3(floor(gl_FragCoord.xy), uFrame)) - 0.5;
+   274→  if (uLightMode > 0.5) {
+   275→    vec3 hue = col / max(top, 1e-3);
+   276→    float lum = dot(hue, vec3(0.2126, 0.7152, 0.0722));
+   277→    vec3 ink = clamp(hue * (0.42 / max(lum, 0.22)), 0.0, 1.0);
+   278→    ink = mix(ink, vec3(0.11, 0.12, 0.16), clamp(1.0 - (top - min(min(col.r, col.g), col.b)) * 3.0, 0.0, 1.0) * 0.85);
+   279→    float alpha = clamp(top * 1.4 - 0.05, 0.0, 1.0) * 0.95;
+   280→    alpha = clamp(alpha + noise * uGrain * alpha, 0.0, 1.0);
+   281→    outColor = vec4(ink * alpha, alpha) * uOpacity;
+   282→    return;
+   283→  }
+   284→  col = clamp(col + noise * uGrain * (0.25 + col), 0.0, 1.0);
+   285→  outColor = vec4(col, max(max(col.r, col.g), col.b)) * uOpacity;
+   286→}`;
+   287→
+   288→const PROGRAMS = {
+   289→  scene: {
+   290→    source: SCENE,
+   291→    uniforms: [
+   292→      'uRes',
+   293→      'uLook',
+   294→      'uFocal',
+   295→      'uTravel',
+   296→      'uSpin',
+   297→      'uTwist',
+   298→      'uLines',
+   299→      'uLayers',
+   300→      'uWidth',
+   301→      'uWarp',
+   302→      'uWave',
+   303→      'uReach',
+   304→      'uBlur',
+   305→      'uSpread',
+   306→      'uHue',
+   307→      'uStreaks',
+   308→      'uStreakPhase',
+   309→      'uSeed',
+   310→      'uColors',
+   311→      'uColorCount',
+   312→      'uPulses',
+   313→      'uCursor',
+   314→      'uDrag',
+   315→      'uIntro',
+   316→      'uIntroHead'
+   317→    ]
+   318→  },
+   319→  down: { source: DOWN, uniforms: ['uSource', 'uTexel', 'uExposure'] },
+   320→  shrink: { source: SHRINK, uniforms: ['uSource', 'uTexel'] },
+   321→  blur: { source: BLUR, uniforms: ['uSource', 'uStep', 'uSize'] },
+   322→  up: { source: UP, uniforms: ['uSource', 'uBase', 'uSize'] },
+   323→  composite: {
+   324→    source: COMPOSITE,
+   325→    uniforms: ['uScene', 'uBloom', 'uRes', 'uExposure', 'uGlow', 'uGrain', 'uFade', 'uFrame', 'uLightMode', 'uOpacity']
+   326→  }
+   327→};
+   328→
+   329→const NAMES = Object.keys(PROGRAMS);
+   330→
+   331→const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+   332→
+   333→const num = (value, fallback) => {
+   334→  const parsed = Number(value);
+   335→  return Number.isFinite(parsed) ? parsed : fallback;
+   336→};
+   337→
+   338→const compileShader = (gl, type, source) => {
+   339→  const shader = gl.createShader(type);
+   340→  if (!shader) return null;
+   341→  gl.shaderSource(shader, source);
+   342→  gl.compileShader(shader);
+   343→  return shader;
+   344→};
+   345→
+   346→const startProgram = (gl, source) => {
+   347→  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
+   348→  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, source);
+   349→  const program = vertex && fragment ? gl.createProgram() : null;
+   350→  if (!vertex || !fragment || !program) {
+   351→    if (vertex) gl.deleteShader(vertex);
+   352→    if (fragment) gl.deleteShader(fragment);
+   353→    return null;
+   354→  }
+   355→  gl.attachShader(program, vertex);
+   356→  gl.attachShader(program, fragment);
+   357→  gl.linkProgram(program);
+   358→  return { program, vertex, fragment };
+   359→};
+   360→
+   361→const finishProgram = (gl, job, names) => {
+   362→  const { program, vertex, fragment } = job;
+   363→  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+   364→  if (!linked && !gl.isContextLost()) {
+   365→    const broken = [vertex, fragment].filter(shader => !gl.getShaderParameter(shader, gl.COMPILE_STATUS));
+   366→    if (broken.length) broken.forEach(shader => console.error(gl.getShaderInfoLog(shader)));
+   367→    else console.error(gl.getProgramInfoLog(program));
+   368→  }
+   369→  gl.deleteShader(vertex);
+   370→  gl.deleteShader(fragment);
+   371→  if (!linked) {
+   372→    gl.deleteProgram(program);
+   373→    return null;
+   374→  }
+   375→  const uniforms = {};
+   376→  for (const name of names) uniforms[name] = gl.getUniformLocation(program, name);
+   377→  return { program, uniforms };
+   378→};
+   379→
+   380→const LineSpiral = ({
+   381→  colors = DEFAULT_COLORS,
+   382→  colorSpread = 1,
+   383→  colorSpeed = 0.15,
+   384→  lines = 5,
+   385→  layers = 3,
+   386→  twist = 1,
+   387→  direction = 'clockwise',
+   388→  speed = 1,
+   389→  spin = 0.2,
+   390→  thickness = 1,
+   391→  warp = 0.5,
+   392→  streaks = 0.6,
+   393→  depth = 1,
+   394→  blur = 0.35,
+   395→  glow = 0.6,
+   396→  brightness = 1,
+   397→  grain = 0,
+   398→  fade = 0,
+   399→  variation = 0,
+   400→  opacity = 1,
+   401→  intro = true,
+   402→  mouseInteraction = true,
+   403→  mouseStrength = 1,
+   404→  clickBurst = true,
+   405→  lightMode = false,
+   406→  paused = false,
+   407→  dpr,
+   408→  className = '',
+   409→  ...rest
+   410→}) => {
+   411→  const containerRef = useRef(null);
+   412→  const canvasRef = useRef(null);
+   413→  const wakeRef = useRef(null);
+   414→  const releaseRef = useRef(0);
+   415→  const [generation, setGeneration] = useState(0);
+   416→  const palette = (Array.isArray(colors) && colors.length ? colors : DEFAULT_COLORS).slice(0, MAX_COLORS).map(String);
+   417→  const settings = {
+   418→    colors: palette,
+   419→    colorSpread: clamp(num(colorSpread, 1), 0, 6),
+   420→    colorSpeed: num(colorSpeed, 0.15),
+   421→    lines: Math.round(clamp(num(lines, 5), 1, 24)),
+   422→    layers: Math.round(clamp(num(layers, 3), 1, MAX_LAYERS)),
+   423→    twist: clamp(num(twist, 1), -3, 3),
+   424→    turn: direction === 'counterclockwise' ? 1 : -1,
+   425→    speed: num(speed, 1),
+   426→    spin: num(spin, 0.2),
+   427→    thickness: clamp(num(thickness, 1), 0.1, 6),
+   428→    warp: clamp(num(warp, 0.5), 0, 2),
+   429→    streaks: clamp(num(streaks, 0.6), 0, 1),
+   430→    depth: clamp(num(depth, 1), 0.2, 3),
+   431→    blur: clamp(num(blur, 0.35), 0, 2),
+   432→    glow: clamp(num(glow, 0.6), 0, 3),
+   433→    brightness: Math.max(0, num(brightness, 1)),
+   434→    grain: clamp(num(grain, 0), 0, 1),
+   435→    fade: clamp(num(fade, 0), 0, 1),
+   436→    variation: num(variation, 0),
+   437→    opacity: clamp(num(opacity, 1), 0, 1),
+   438→    intro,
+   439→    mouseInteraction,
+   440→    mouseStrength: clamp(num(mouseStrength, 1), 0, 3),
+   441→    clickBurst,
+   442→    lightMode,
+   443→    paused,
+   444→    dpr
+   445→  };
+   446→  const settingsRef = useRef(settings);
+   447→  settingsRef.current = settings;
+   448→
+   449→  useEffect(() => {
+   450→    wakeRef.current?.();
+   451→  });
+   452→
+   453→  useEffect(() => {
+   454→    const container = containerRef.current;
+   455→    const canvas = canvasRef.current;
+   456→    if (!container || !canvas) return undefined;
+   457→    cancelAnimationFrame(releaseRef.current);
+   458→    releaseRef.current = 0;
+   459→    const gl = canvas.getContext('webgl2', {
+   460→      alpha: true,
+   461→      premultipliedAlpha: true,
+   462→      antialias: false,
+   463→      depth: false,
+   464→      stencil: false,
+   465→      powerPreference: 'default'
+   466→    });
+   467→    if (!gl) return undefined;
+   468→    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+   469→    const floatTargets = Boolean(gl.getExtension('EXT_color_buffer_float'));
+   470→    const jobs = {};
+   471→    const programs = {};
+   472→    let broken = false;
+   473→    for (const name of NAMES) {
+   474→      const job = startProgram(gl, PROGRAMS[name].source);
+   475→      if (!job) broken = true;
+   476→      else jobs[name] = job;
+   477→    }
+   478→    const finishAll = () => {
+   479→      for (const name of NAMES) {
+   480→        const job = jobs[name];
+   481→        if (!job) continue;
+   482→        delete jobs[name];
+   483→        const done = finishProgram(gl, job, PROGRAMS[name].uniforms);
+   484→        if (done) programs[name] = done;
+   485→        else broken = true;
+   486→      }
+   487→      return !broken;
+   488→    };
+   489→    if (!parallel) finishAll();
+   490→    const vao = gl.createVertexArray();
+   491→    const probe = document.createElement('canvas');
+   492→    probe.width = 1;
+   493→    probe.height = 1;
+   494→    const probeContext = probe.getContext('2d', { willReadFrequently: true });
+   495→    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+   496→    const colorData = new Float32Array(MAX_COLORS * 3);
+   497→    const pulseData = new Float32Array(MAX_PULSES * 4);
+   498→    const state = {
+   499→      travel: 2,
+   500→      spin: 0,
+   501→      hue: 0,
+   502→      wave: 0,
+   503→      streak: 0,
+   504→      clock: 0,
+   505→      frame: 0,
+   506→      intro: settingsRef.current.intro && !reduce && !settingsRef.current.paused ? 0 : INTRO_SECONDS + 2,
+   507→      width: 1,
+   508→      height: 1,
+   509→      paletteKey: '',
+   510→      colorCount: 1,
+   511→      targets: null,
+   512→      pointer: { x: 0, y: 0, inside: false, placed: false },
+   513→      look: { x: 0, y: 0, vx: 0, vy: 0 },
+   514→      cursor: { x: 0, y: 0, glow: 0, energy: 0 },
+   515→      trail: { x: 0, y: 0 },
+   516→      drag: { x: 0, y: 0 },
+   517→      surge: 0,
+   518→      pulses: []
+   519→    };
+   520→    let raf = 0;
+   521→    let last = 0;
+   522→    let visible = true;
+   523→    let alive = true;
+   524→    let lost = false;
+   525→
+   526→    const toRgb = value => {
+   527→      if (!probeContext || !value) return [1, 1, 1];
+   528→      const css = /^[0-9a-f]{3,8}$/i.test(value) ? `#${value}` : value;
+   529→      probeContext.clearRect(0, 0, 1, 1);
+   530→      probeContext.fillStyle = '#000000';
+   531→      probeContext.fillStyle = css;
+   532→      probeContext.fillRect(0, 0, 1, 1);
+   533→      const [r, g, b] = probeContext.getImageData(0, 0, 1, 1).data;
+   534→      return [r / 255, g / 255, b / 255];
+   535→    };
+   536→
+   537→    const syncPalette = s => {
+   538→      const key = s.colors.join('|');
+   539→      if (key === state.paletteKey) return;
+   540→      state.paletteKey = key;
+   541→      colorData.fill(0);
+   542→      s.colors.forEach((color, index) => colorData.set(toRgb(color), index * 3));
+   543→      state.colorCount = s.colors.length;
+   544→    };
+   545→
+   546→    const makeTarget = (width, height) => {
+   547→      const texture = gl.createTexture();
+   548→      gl.bindTexture(gl.TEXTURE_2D, texture);
+   549→      gl.texImage2D(
+   550→        gl.TEXTURE_2D,
+   551→        0,
+   552→        floatTargets ? gl.RGBA16F : gl.RGBA8,
+   553→        width,
+   554→        height,
+   555→        0,
+   556→        gl.RGBA,
+   557→        floatTargets ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
+   558→        null
+   559→      );
+   560→      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+   561→      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+   562→      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+   563→      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+   564→      const framebuffer = gl.createFramebuffer();
+   565→      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+   566→      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+   567→      gl.clearColor(0, 0, 0, 1);
+   568→      gl.clear(gl.COLOR_BUFFER_BIT);
+   569→      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+   570→      return { texture, framebuffer, width, height };
+   571→    };
+   572→
+   573→    const freeTarget = target => {
+   574→      gl.deleteTexture(target.texture);
+   575→      gl.deleteFramebuffer(target.framebuffer);
+   576→    };
+   577→
+   578→    const freeTargets = () => {
+   579→      if (!state.targets) return;
+   580→      freeTarget(state.targets.scene);
+   581→      state.targets.levels.forEach(level => {
+   582→        freeTarget(level.a);
+   583→        freeTarget(level.b);
+   584→      });
+   585→      state.targets = null;
+   586→    };
+   587→
+   588→    const syncTargets = () => {
+   589→      const w = canvas.width;
+   590→      const h = canvas.height;
+   591→      const key = `${w}x${h}`;
+   592→      if (state.targets && state.targets.key === key) return;
+   593→      freeTargets();
+   594→      const levels = [];
+   595→      let lw = w;
+   596→      let lh = h;
+   597→      for (let i = 0; i < BLOOM_LEVELS; i++) {
+   598→        lw = Math.max(1, Math.round(lw / 2));
+   599→        lh = Math.max(1, Math.round(lh / 2));
+   600→        levels.push({ a: makeTarget(lw, lh), b: makeTarget(lw, lh) });
+   601→      }
+   602→      state.targets = { key, scene: makeTarget(w, h), levels };
+   603→    };
+   604→
+   605→    const draw = (program, target, width, height) => {
+   606→      gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.framebuffer : null);
+   607→      gl.viewport(0, 0, width, height);
+   608→      gl.useProgram(program.program);
+   609→      gl.drawArrays(gl.TRIANGLES, 0, 3);
+   610→    };
+   611→
+   612→    const bind = (unit, texture) => {
+   613→      gl.activeTexture(gl.TEXTURE0 + unit);
+   614→      gl.bindTexture(gl.TEXTURE_2D, texture);
+   615→    };
+   616→
+   617→    const render = () => {
+   618→      const { scene, down, shrink, blur, up, composite } = programs;
+   619→      if (!scene || !down || !shrink || !blur || !up || !composite || broken || lost) return;
+   620→      const s = settingsRef.current;
+   621→      syncPalette(s);
+   622→      syncTargets();
+   623→      if (!state.targets) return;
+   624→      const targets = state.targets;
+   625→      const w = canvas.width;
+   626→      const h = canvas.height;
+   627→      gl.disable(gl.BLEND);
+   628→      gl.bindVertexArray(vao);
+   629→
+   630→      const reach = 12 * s.depth;
+   631→      const seed = Math.abs(Math.round(s.variation));
+   632→      const u = scene.uniforms;
+   633→      gl.useProgram(scene.program);
+   634→      gl.uniform2f(u.uRes, w, h);
+   635→      gl.uniform2f(u.uLook, state.look.x, state.look.y);
+   636→      gl.uniform1f(u.uFocal, 0.9);
+   637→      gl.uniform1f(u.uTravel, state.travel + (seed % 37) * 1.7);
+   638→      gl.uniform1f(u.uSpin, (state.spin + (seed % 17) * 0.37) * s.turn);
+   639→      gl.uniform1f(u.uTwist, s.twist * 2.6 * s.turn);
+   640→      gl.uniform1f(u.uLines, s.lines);
+   641→      gl.uniform1f(u.uLayers, s.layers);
+   642→      gl.uniform1f(u.uWidth, 0.0075 * s.thickness);
+   643→      gl.uniform1f(u.uWarp, s.warp * 0.4);
+   644→      gl.uniform1f(u.uWave, state.wave + (seed % 23) * 0.61);
+   645→      gl.uniform1f(u.uReach, reach);
+   646→      gl.uniform1f(u.uBlur, s.blur * (s.lightMode ? 0.3 : 1));
+   647→      gl.uniform1f(u.uSpread, s.colorSpread);
+   648→      gl.uniform1f(u.uHue, state.hue + (seed % 11) * 0.09);
+   649→      gl.uniform1f(u.uStreaks, s.streaks);
+   650→      gl.uniform1f(u.uStreakPhase, state.streak + (seed % 13) * 0.83);
+   651→      gl.uniform1f(u.uSeed, (seed % 29) * 0.173);
+   652→      gl.uniform3fv(u.uColors, colorData);
+   653→      gl.uniform1f(u.uColorCount, state.colorCount);
+   654→      pulseData.fill(0);
+   655→      state.pulses.forEach((pulse, index) => {
+   656→        const age = state.clock - pulse.start;
+   657→        const life = 1 - age / PULSE_SECONDS;
+   658→        pulseData[index * 4] = Math.log(reach) - age * 1.9;
+   659→        pulseData[index * 4 + 1] = 6 * life * life;
+   660→        pulseData[index * 4 + 3] = 1;
+   661→      });
+   662→      gl.uniform4fv(u.uPulses, pulseData);
+   663→      const lens = state.cursor.glow * Math.min(0.3, 0.12 * s.mouseStrength);
+   664→      const lift = state.cursor.glow * s.mouseStrength * (0.25 + 0.45 * state.cursor.energy);
+   665→      gl.uniform4f(u.uCursor, state.cursor.x, state.cursor.y, lift, lens);
+   666→      gl.uniform2f(u.uDrag, state.drag.x, state.drag.y);
+   667→      const ramp = clamp(state.intro / INTRO_SECONDS, 0, 1);
+   668→      const eased = 1 - Math.pow(1 - ramp, 3);
+   669→      const done = ramp >= 1;
+   670→      gl.uniform1f(u.uIntro, done ? -20 : Math.log(reach) + 0.4 - eased * (Math.log(reach) + 1.6));
+   671→      gl.uniform1f(u.uIntroHead, done ? 0 : 1 - eased);
+   672→      draw(scene, targets.scene, w, h);
+   673→
+   674→      const exposure = 2.6 * s.brightness;
+   675→      let source = targets.scene;
+   676→      targets.levels.forEach((level, index) => {
+   677→        const pass = index === 0 ? down : shrink;
+   678→        gl.useProgram(pass.program);
+   679→        bind(0, source.texture);
+   680→        gl.uniform1i(pass.uniforms.uSource, 0);
+   681→        gl.uniform2f(pass.uniforms.uTexel, 1 / source.width, 1 / source.height);
+   682→        if (index === 0) gl.uniform1f(pass.uniforms.uExposure, exposure);
+   683→        draw(pass, level.a, level.a.width, level.a.height);
+   684→        gl.useProgram(blur.program);
+   685→        gl.uniform1i(blur.uniforms.uSource, 0);
+   686→        gl.uniform2f(blur.uniforms.uSize, level.a.width, level.a.height);
+   687→        bind(0, level.a.texture);
+   688→        gl.uniform2f(blur.uniforms.uStep, 1 / level.a.width, 0);
+   689→        draw(blur, level.b, level.a.width, level.a.height);
+   690→        bind(0, level.b.texture);
+   691→        gl.uniform2f(blur.uniforms.uStep, 0, 1 / level.a.height);
+   692→        draw(blur, level.a, level.a.width, level.a.height);
+   693→        source = level.a;
+   694→      });
+   695→      for (let i = targets.levels.length - 2; i >= 0; i--) {
+   696→        const level = targets.levels[i];
+   697→        gl.useProgram(up.program);
+   698→        bind(0, targets.levels[i + 1].a.texture);
+   699→        bind(1, level.a.texture);
+   700→        gl.uniform1i(up.uniforms.uSource, 0);
+   701→        gl.uniform1i(up.uniforms.uBase, 1);
+   702→        gl.uniform2f(up.uniforms.uSize, level.b.width, level.b.height);
+   703→        draw(up, level.b, level.b.width, level.b.height);
+   704→        const swap = level.a;
+   705→        level.a = level.b;
+   706→        level.b = swap;
+   707→      }
+   708→
+   709→      const cu = composite.uniforms;
+   710→      gl.useProgram(composite.program);
+   711→      bind(0, targets.scene.texture);
+   712→      bind(1, targets.levels[0].a.texture);
+   713→      gl.uniform1i(cu.uScene, 0);
+   714→      gl.uniform1i(cu.uBloom, 1);
+   715→      gl.uniform2f(cu.uRes, w, h);
+   716→      gl.uniform1f(cu.uExposure, exposure);
+   717→      gl.uniform1f(cu.uGlow, s.glow * (s.lightMode ? 0.06 : 0.6));
+   718→      gl.uniform1f(cu.uGrain, s.grain);
+   719→      gl.uniform1f(cu.uFade, s.fade);
+   720→      gl.uniform1f(cu.uFrame, state.frame % 977);
+   721→      gl.uniform1f(cu.uLightMode, s.lightMode ? 1 : 0);
+   722→      gl.uniform1f(cu.uOpacity, s.opacity);
+   723→      draw(composite, null, w, h);
+   724→      gl.bindVertexArray(null);
+   725→    };
+   726→
+   727→    const resize = () => {
+   728→      const s = settingsRef.current;
+   729→      const width = Math.max(1, container.clientWidth);
+   730→      const height = Math.max(1, container.clientHeight);
+   731→      const base = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+   732→      const longest = Math.max(width, height) * base;
+   733→      const ratio = longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
+   734→      const pixelWidth = Math.max(1, Math.round(width * ratio));
+   735→      const pixelHeight = Math.max(1, Math.round(height * ratio));
+   736→      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+   737→        canvas.width = pixelWidth;
+   738→        canvas.height = pixelHeight;
+   739→      }
+   740→      state.width = width;
+   741→      state.height = height;
+   742→      render();
+   743→    };
+   744→
+   745→    const pending = () => NAMES.filter(name => jobs[name]);
+   746→
+   747→    const compiling = () =>
+   748→      NAMES.some(name => {
+   749→        const job = jobs[name];
+   750→        return Boolean(job && parallel && !gl.getProgramParameter(job.program, parallel.COMPLETION_STATUS_KHR));
+   751→      });
+   752→
+   753→    const ready = () => {
+   754→      if (broken) return false;
+   755→      if (!pending().length) return true;
+   756→      if (!parallel || compiling()) return false;
+   757→      return finishAll();
+   758→    };
+   759→
+   760→    const frame = now => {
+   761→      raf = 0;
+   762→      if (!alive || !visible || document.hidden || lost) return;
+   763→      if (!ready()) {
+   764→        if (!broken && pending().length) raf = requestAnimationFrame(frame);
+   765→        return;
+   766→      }
+   767→      const s = settingsRef.current;
+   768→      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+   769→      last = now;
+   770→      const moving = !s.paused && !reduce;
+   771→      const { pointer, look, cursor, trail, drag } = state;
+   772→      if (moving) {
+   773→        state.clock += dt;
+   774→        state.frame += 1;
+   775→        state.intro += dt;
+   776→        state.surge *= Math.exp(-dt / 0.5);
+   777→        const ramp = clamp(state.intro / INTRO_SECONDS, 0, 1);
+   778→        const pace = s.speed * (0.4 + 0.6 * ramp * ramp) * (1 + state.surge * 3);
+   779→        state.travel += dt * pace * 1.6;
+   780→        state.spin += dt * s.spin * (1 + state.surge * 2);
+   781→        state.hue += dt * s.colorSpeed * 0.1;
+   782→        state.wave += dt * (0.45 + Math.abs(s.speed) * 0.2);
+   783→        state.streak += dt * (0.8 + state.surge * 2);
+   784→        state.pulses = state.pulses.filter(pulse => state.clock - pulse.start < PULSE_SECONDS);
+   785→      } else if (state.intro < INTRO_SECONDS) {
+   786→        state.intro = INTRO_SECONDS + 2;
+   787→      }
+   788→      const active = s.mouseInteraction && pointer.inside && !reduce;
+   789→      const aspect = state.width / state.height;
+   790→      const px = (pointer.x / state.width - 0.5) * aspect;
+   791→      const py = 0.5 - pointer.y / state.height;
+   792→      const drift = moving ? 0.025 : 0;
+   793→      const goalX = Math.sin(state.clock * 0.21) * drift * aspect;
+   794→      const goalY = Math.sin(state.clock * 0.17 + 1.3) * drift;
+   795→      const glowGoal = active ? 1 : 0;
+   796→      if (dt > 0) {
+   797→        look.vx += (24 * (goalX - look.x) - 9 * look.vx) * dt;
+   798→        look.vy += (24 * (goalY - look.y) - 9 * look.vy) * dt;
+   799→        look.x += look.vx * dt;
+   800→        look.y += look.vy * dt;
+   801→        if (active) {
+   802→          const follow = 1 - Math.exp(-dt / 0.06);
+   803→          const stepX = (px - cursor.x) * follow;
+   804→          const stepY = (py - cursor.y) * follow;
+   805→          cursor.x += stepX;
+   806→          cursor.y += stepY;
+   807→          const speed = Math.hypot(stepX, stepY) / dt;
+   808→          cursor.energy += (Math.min(1, speed * 0.8) - cursor.energy) * (1 - Math.exp(-dt / 0.25));
+   809→        } else {
+   810→          cursor.energy *= Math.exp(-dt / 0.4);
+   811→        }
+   812→        const lag = 1 - Math.exp(-dt / 0.22);
+   813→        trail.x += (cursor.x - trail.x) * lag;
+   814→        trail.y += (cursor.y - trail.y) * lag;
+   815→        const limit = 0.032 * Math.min(s.mouseStrength, 2) * cursor.glow;
+   816→        const pullX = (cursor.x - trail.x) * 0.7;
+   817→        const pullY = (cursor.y - trail.y) * 0.7;
+   818→        const pull = Math.hypot(pullX, pullY);
+   819→        const scale = pull > limit ? limit / pull : 1;
+   820→        drag.x = pullX * scale;
+   821→        drag.y = pullY * scale;
+   822→        cursor.glow += (glowGoal - cursor.glow) * (1 - Math.exp(-dt / 0.3));
+   823→      }
+   824→      render();
+   825→      const settling =
+   826→        Math.hypot(look.vx, look.vy) > 0.0005 ||
+   827→        Math.hypot(goalX - look.x, goalY - look.y) > 0.0005 ||
+   828→        Math.hypot(cursor.x - trail.x, cursor.y - trail.y) > 0.0005 ||
+   829→        cursor.energy > 0.002 ||
+   830→        Math.abs(glowGoal - cursor.glow) > 0.002;
+   831→      if (moving || settling) raf = requestAnimationFrame(frame);
+   832→      else last = 0;
+   833→    };
+   834→
+   835→    const wake = () => {
+   836→      if (!raf && alive && visible && !document.hidden && !lost) raf = requestAnimationFrame(frame);
+   837→    };
+   838→
+   839→    const locate = event => {
+   840→      const rect = container.getBoundingClientRect();
+   841→      const x = event.clientX - rect.left;
+   842→      const y = event.clientY - rect.top;
+   843→      return { x, y, inside: x >= 0 && y >= 0 && x <= rect.width && y <= rect.height };
+   844→    };
+   845→
+   846→    const onPointerMove = event => {
+   847→      const spot = locate(event);
+   848→      const { pointer } = state;
+   849→      if (spot.inside && !pointer.placed) {
+   850→        state.cursor.x = (spot.x / Math.max(state.width, 1) - 0.5) * (state.width / Math.max(state.height, 1));
+   851→        state.cursor.y = 0.5 - spot.y / Math.max(state.height, 1);
+   852→        if (state.cursor.glow < 0.05) {
+   853→          state.trail.x = state.cursor.x;
+   854→          state.trail.y = state.cursor.y;
+   855→        }
+   856→      }
+   857→      pointer.x = spot.x;
+   858→      pointer.y = spot.y;
+   859→      pointer.inside = spot.inside;
+   860→      pointer.placed = spot.inside;
+   861→      wake();
+   862→    };
+   863→
+   864→    const onPointerDown = event => {
+   865→      const s = settingsRef.current;
+   866→      if (!s.mouseInteraction || !s.clickBurst || event.button !== 0 || reduce || s.paused) return;
+   867→      if (
+   868→        event.target instanceof Element &&
+   869→        event.target.closest('a, button, input, textarea, select, label, [role="button"]')
+   870→      )
+   871→        return;
+   872→      const spot = locate(event);
+   873→      if (!spot.inside) return;
+   874→      state.surge = Math.min(1.5, state.surge + 1);
+   875→      state.pulses.push({ start: state.clock });
+   876→      while (state.pulses.length > MAX_PULSES) state.pulses.shift();
+   877→      wake();
+   878→    };
+   879→
+   880→    const onPointerLeave = () => {
+   881→      state.pointer.inside = false;
+   882→      state.pointer.placed = false;
+   883→      wake();
+   884→    };
+   885→
+   886→    const onVisibility = () => {
+   887→      last = 0;
+   888→      wake();
+   889→    };
+   890→
+   891→    const onLost = event => {
+   892→      event.preventDefault();
+   893→      lost = true;
+   894→      cancelAnimationFrame(raf);
+   895→      raf = 0;
+   896→    };
+   897→
+   898→    const onRestored = () => setGeneration(value => value + 1);
+   899→
+   900→    const resizeObserver = new ResizeObserver(resize);
+   901→    resizeObserver.observe(container);
+   902→    const intersection = new IntersectionObserver(entries => {
+   903→      visible = entries.some(entry => entry.isIntersecting);
+   904→      if (visible) {
+   905→        last = 0;
+   906→        wake();
+   907→      }
+   908→    });
+   909→    intersection.observe(container);
+   910→    window.addEventListener('pointermove', onPointerMove, { passive: true });
+   911→    window.addEventListener('pointerdown', onPointerDown);
+   912→    document.documentElement.addEventListener('pointerleave', onPointerLeave);
+   913→    document.addEventListener('visibilitychange', onVisibility);
+   914→    canvas.addEventListener('webglcontextlost', onLost);
+   915→    canvas.addEventListener('webglcontextrestored', onRestored);
+   916→    resize();
+   917→    wake();
+   918→    wakeRef.current = () => {
+   919→      if (!raf) render();
+   920→      wake();
+   921→    };
+   922→
+   923→    return () => {
+   924→      alive = false;
+   925→      cancelAnimationFrame(raf);
+   926→      wakeRef.current = null;
+   927→      resizeObserver.disconnect();
+   928→      intersection.disconnect();
+   929→      window.removeEventListener('pointermove', onPointerMove);
+   930→      window.removeEventListener('pointerdown', onPointerDown);
+   931→      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+   932→      document.removeEventListener('visibilitychange', onVisibility);
+   933→      canvas.removeEventListener('webglcontextlost', onLost);
+   934→      canvas.removeEventListener('webglcontextrestored', onRestored);
+   935→      if (!gl.isContextLost()) {
+   936→        gl.deleteVertexArray(vao);
+   937→        freeTargets();
+   938→        NAMES.forEach(name => {
+   939→          const program = programs[name];
+   940→          if (program) gl.deleteProgram(program.program);
+   941→        });
+   942→        const release = () => {
+   943→          const waiting = pending();
+   944→          if (!waiting.length || gl.isContextLost()) return;
+   945→          if (compiling()) {
+   946→            requestAnimationFrame(release);
+   947→            return;
+   948→          }
+   949→          waiting.forEach(name => {
+   950→            const job = jobs[name];
+   951→            if (!job) return;
+   952→            gl.deleteShader(job.vertex);
+   953→            gl.deleteShader(job.fragment);
+   954→            gl.deleteProgram(job.program);
+   955→            delete jobs[name];
+   956→          });
+   957→        };
+   958→        release();
+   959→      }
+   960→      const free = () => {
+   961→        releaseRef.current = 0;
+   962→        if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+   963→      };
+   964→      if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
+   965→      else free();
+   966→    };
+   967→  }, [generation]);
+   968→
+   969→  return (
+   970→    <div ref={containerRef} className={`line-spiral-container${className ? ` ${className}` : ''}`} {...rest}>
+   971→      <canvas ref={canvasRef} className="line-spiral-canvas" aria-hidden="true" />
+   972→    </div>
+   973→  );
+   974→};
+   975→
+   976→export default LineSpiral;
+   977→Expand Snippet
+   978→CSS
+   979→
+   980→.line-spiral-container {
+   981→  position: relative;
+   982→  width: 100%;
+   983→  height: 100%;
+   984→  overflow: hidden;
+   985→}
+   986→
+   987→.line-spiral-canvas {
+   988→  position: absolute;
+   989→  inset: 0;
+   990→  display: block;
+   991→  width: 100%;
+   992→  height: 100%;
+   993→}
+   994→
