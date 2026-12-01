@@ -81,6 +81,13 @@ export function Navbar() {
     }
   };
 
+  /*
+   * The hero is a deep black stage (black-and-white light tunnel), so
+   * while the navbar floats over it un-scrolled it flips to a light-on-
+   * dark treatment; everywhere else it keeps the light theme.
+   */
+  const overHero = path === "/" && !scrolled;
+
   return (
     <header
       className={cn(
@@ -108,12 +115,29 @@ export function Navbar() {
           className="group flex items-center gap-2.5"
           aria-label="Kishore Kanitkan — back to top"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/25 bg-white font-signature text-xl leading-none text-primary shadow-sm transition-transform group-hover:-rotate-3">
+          <span
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-xl border font-signature text-xl leading-none shadow-sm transition-transform group-hover:-rotate-3",
+              overHero
+                ? "border-white/25 bg-white/10 text-white"
+                : "border-primary/25 bg-white text-primary"
+            )}
+          >
             KK
           </span>
-          <span className="hidden font-display text-sm font-semibold tracking-tight text-foreground sm:block">
+          <span
+            className={cn(
+              "hidden font-display text-sm font-semibold tracking-tight sm:block",
+              overHero ? "text-white" : "text-foreground"
+            )}
+          >
             Kishore Kanitkan
-            <span className="block text-[0.62rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            <span
+              className={cn(
+                "block text-[0.62rem] font-medium uppercase tracking-[0.2em]",
+                overHero ? "text-white/60" : "text-muted-foreground"
+              )}
+            >
               AI &amp; Full-Stack Dev
             </span>
           </span>
@@ -131,14 +155,23 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative rounded-full px-3.5 py-2 text-[0.83rem] font-medium transition-colors",
-                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    active
+                      ? overHero
+                        ? "text-white"
+                        : "text-foreground"
+                      : overHero
+                        ? "text-white/60 hover:text-white"
+                        : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {item.label}
                   {active && (
                     <motion.span
                       layoutId="nav-active-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-accent"
+                      className={cn(
+                        "absolute inset-0 -z-10 rounded-full",
+                        overHero ? "bg-white/10" : "bg-accent"
+                      )}
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     />
                   )}
@@ -152,7 +185,12 @@ export function Navbar() {
           <a
             href={profile.resumePath}
             download
-            className="hidden items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-[0.83rem] font-medium text-foreground shadow-sm transition-all hover:-translate-y-px hover:border-primary/40 hover:text-primary sm:inline-flex"
+            className={cn(
+              "hidden items-center gap-2 rounded-full border px-4 py-2 text-[0.83rem] font-medium shadow-sm transition-all hover:-translate-y-px sm:inline-flex",
+              overHero
+                ? "border-white/20 bg-white/5 text-white hover:border-white/50 hover:bg-white/10"
+                : "border-border bg-card text-foreground hover:border-primary/40 hover:text-primary"
+            )}
             aria-label="Download resume PDF"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -166,7 +204,12 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground lg:hidden"
+            className={cn(
+              "flex h-10 w-10 items-center justify-center rounded-full border lg:hidden",
+              overHero
+                ? "border-white/20 bg-white/10 text-white"
+                : "border-border bg-card text-foreground"
+            )}
           >
             {menuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>

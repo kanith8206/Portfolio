@@ -14,7 +14,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { getProject } from "@/data/projects";
 import { RouterProvider, useRouter } from "@/hooks/use-hash-router";
 import { BackToTop } from "./BackToTop";
-import { CursorGlow } from "./CursorGlow";
 import { DisasterResponseView } from "./disaster/DisasterResponseView";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
@@ -45,9 +44,6 @@ function Shell() {
 
       {/* Signature intro (first visit only, reduced-motion aware) */}
       <SignatureLoader />
-
-      {/* Ambient cursor glow (desktop, motion-safe only) */}
-      <CursorGlow />
 
       <Navbar />
 
