@@ -43,6 +43,15 @@ import { profile } from "@/data/profile";
 const SESSION_KEY = "kk-intro-shown";
 const EXIT_MS = 700;
 
+/**
+ * Fired on the window once the signature intro is finished for this page
+ * load — the moment the overlay begins lifting, or immediately when the
+ * intro is skipped (already shown this session). Sections that need to
+ * choreograph an entrance "after the entry" (e.g. the hero light tunnel)
+ * listen for this event.
+ */
+export const INTRO_DONE_EVENT = "kk:intro-done";
+
 /* Ink palette — reused straight from the existing light theme */
 const INK_WET = "#7c3aed"; // --primary (fresh ink)
 const INK_DRY = "#5b21b6"; // --accent-foreground (dried ink)
@@ -216,6 +225,24 @@ export function SignatureLoader() {
       document.body.style.overflow = "";
     };
   }, [mounted, alreadyShown, phase]);
+
+  /*
+   * Announce "entry finished" so post-entry choreography can begin:
+   *   - intro playing  → fired the moment the overlay starts lifting;
+   *   - intro skipped  → fired immediately (already seen this session).
+   * Firing more than once per load is harmless — listeners are idempotent.
+   */
+  useEffect(() => {
+    if (mounted && alreadyShown) {
+      window.dispatchEvent(new Event(INTRO_DONE_EVENT));
+    }
+  }, [mounted, alreadyShown]);
+
+  useEffect(() => {
+    if (phase === "leaving" || phase === "done") {
+      window.dispatchEvent(new Event(INTRO_DONE_EVENT));
+    }
+  }, [phase]);
 
   if (!mounted || alreadyShown || phase === "done") return null;
 

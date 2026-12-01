@@ -15,14 +15,29 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import { heroIntro, profile } from "@/data/profile";
+import LightTunnel from "@/components/reactbits/LightTunnel";
 import { useRouter } from "@/hooks/use-hash-router";
+import { INTRO_DONE_EVENT } from "./SignatureLoader";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
 export function Hero() {
   const { navigateToSection } = useRouter();
   const reduce = useReducedMotion();
+
+  /*
+   * Light tunnel — blooms out of the center only after the signature
+   * entry has lifted away (it listens for the intro-done broadcast, so
+   * on repeat visits within the session it appears immediately).
+   */
+  const [tunnelOn, setTunnelOn] = useState(false);
+  useEffect(() => {
+    const onIntroDone = () => setTunnelOn(true);
+    window.addEventListener(INTRO_DONE_EVENT, onIntroDone);
+    return () => window.removeEventListener(INTRO_DONE_EVENT, onIntroDone);
+  }, []);
 
   // Subtle parallax for the orbit graphic
   const px = useSpring(0, { stiffness: 60, damping: 18 });
@@ -52,6 +67,43 @@ export function Hero() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute bottom-[-20%] left-[-8%] h-[420px] w-[420px] rounded-full bg-amber-200/30 blur-[120px]"
+      />
+
+      {/* Light tunnel — violet ink fibres blooming after the signature entry */}
+      {tunnelOn && !reduce && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.6, ease: "easeOut" }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <LightTunnel
+            lightMode
+            cableColor="#5b21b6"
+            pulseColor="#7c3aed"
+            tunnelColor="#7c3aed"
+            tunnelOpacity={0.07}
+            speed={0.08}
+            pulseSpeed={1.1}
+            pulseDensity={0.32}
+            pulseLength={0.3}
+            cableCount={64}
+            thickness={0.3}
+            waviness={0.22}
+            sway={0.35}
+            bend={0.35}
+            fadeNear={0.62}
+            opacity={0.55}
+            mouseStrength={0.12}
+          />
+        </motion.div>
+      )}
+
+      {/* Blend the tunnel ink softly into the section below */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background"
       />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-16 pt-32 sm:px-6 md:pt-36 lg:grid-cols-12 lg:gap-8 lg:pb-24 lg:pt-44 lg:px-8">
